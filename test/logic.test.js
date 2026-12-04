@@ -513,8 +513,10 @@ t('nothing logged is zero, not undefined', JSON.stringify(A.milkOf([])),
   JSON.stringify({ebm:0,formula:0,other:0,ml:0,min:0,feeds:0}));
 
 console.log('\n--- one predicate for a bath, written two ways over the years ---');
-// Orphaned when the reminder went. Kept because the home screen and the lifetime count
-// each had the same test spelled out by hand, and two copies drift.
+// Written for the BioGaia reminder, then shared with the home screen's "Last bath" card.
+// Both are gone, so the lifetime count is the only caller left - but a bath counted by
+// only one of its two spellings is a silent undercount of the archive, so the predicate
+// stays named and tested rather than inlined at its one call site.
 t('a bath is a bath', A.isBath({type:'hygiene',subtype:'bath'}), true);
 t("and the bot's older type counts as one too", A.isBath({type:'bath'}), true);
 t('a top-and-tail is not', A.isBath({type:'hygiene',subtype:'wipe'}), false);
@@ -523,10 +525,18 @@ A.setEntries([]);
 A.add('hygiene','bath',null,'','','bath', Date.parse('2026-11-01T19:00:00+08:00'));
 A.add('bath','',null,'','','bath', Date.parse('2026-11-02T19:00:00+08:00'));
 t('both spellings count towards the lifetime total', A.statsOf().baths, 2);
-// The home screen used to look for every `hygiene/bath` first and only fall back to the
-// older type if there were none at all, so a later bot-era row lost to an earlier one.
-t('and the last bath is the latest of either', A.hhmm(A.lastOf(A.isBath).ms) + ' on ' +
-  A.daySG(A.lastOf(A.isBath).ms), '19:00 on 2026-11-02');
+t('and neither is counted as anything else', A.statsOf().feeds + A.statsOf().nappies, 0);
+
+console.log('\n--- two readouts off the home screen, their entries untouched ---');
+// Last wet and Last bath answered questions you can already guess: a wet nappy gives the
+// same answer every time you look, a bath is a fixed part of the evening. The rows are
+// still logged and still counted everywhere they were.
+A.setEntries([]);
+A.add('nappy','wet',null,'','','wet', Date.parse('2026-11-02T10:00:00+08:00'));
+A.add('hygiene','bath',null,'','','bath', Date.parse('2026-11-02T19:00:00+08:00'));
+t('a wet nappy is still a logged row', A.entries().length, 2);
+t('still labelled', A.label({type:'nappy',subtype:'wet'}), 'Wet nappy');
+t('and still counted over the record', A.statsOf().wet + '/' + A.statsOf().baths, '1/1');
 
 console.log('\n--- the bottle button is gone, the rows are not ---');
 t('no Bottle picker', !!A.SHEETS.bottle, false);

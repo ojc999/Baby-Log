@@ -337,26 +337,33 @@ async function open_(b, rows, width) {
   t('and the word is nowhere on the Summary',
      /biogaia/i.test(await page.textContent('#pane-sum')||''), false);
 
-  console.log('--- the home screen reads both spellings of a bath ---');
-  // `isBath` was written for the reminder and was orphaned by its removal. It is kept
-  // because "Last bath" and the lifetime count each had the same test written out by
-  // hand, and the hand-written one on the home screen was subtly wrong: it took the
-  // newest `hygiene/bath`, and only looked at the retired bot's bare `bath` rows if there
-  // were none at all. A bot-era bath logged later lost to an earlier app-era one.
+  console.log('--- the home screen, with two cards taken off it ---');
+  // Last wet and Last bath are gone: a wet nappy gives the same answer every time you
+  // look, and a bath is a fixed part of the evening. Both are still logged and still
+  // counted - what went is the readout.
   await page.evaluate(()=>{
     const mk=(ts,type,subtype)=>({ms:Date.parse(ts),ts,sender:'Des',type,subtype,value:null,
       unit:'',note:'',raw:type,msg_id:'b-'+ts,dur_min:null,ml_l:null,ml_r:null,pump_dev:'',
       added:'',own:true,device:'des'});
     entries.push(mk('2026-11-11T06:00:00+08:00','hygiene','bath'));
     entries.push(mk('2026-11-11T08:30:00+08:00','bath',''));      // the retired bot's shape
+    entries.push(mk('2026-11-11T07:15:00+08:00','nappy','wet'));
     entries.sort((a,b)=>a.ms-b.ms); saveEntries(); render();});
   await page.click('#tab-log'); await page.waitForTimeout(500);
-  const lastBath = await page.evaluate(()=>{
-    for(const c of document.querySelectorAll('#lastgrid .lcard'))
-      if(c.querySelector('dt').textContent==='Last bath')
-        return c.querySelector('small').textContent;
-    return 'no card';});
-  t('the later bath wins, whichever shape it was written in', lastBath, '08:30');
+  const home = await page.evaluate(()=>
+    [...document.querySelectorAll('#lastgrid .lcard')].map(c=>c.querySelector('dt').textContent));
+  console.log('   home cards:', JSON.stringify(home));
+  t('no Last wet card', home.includes('Last wet'), false);
+  t('no Last bath card', home.includes('Last bath'), false);
+  t('the ones that answer a question you cannot guess are still there',
+     home.join(','), 'Last feed,Last poop');
+  t('and the wet nappy is still logged', await page.evaluate(()=>
+     entries.filter(r=>r.type==='nappy'&&r.subtype==='wet').length), 1);
+  t('and still counted on the Summary', await page.evaluate(()=>{
+     render();
+     for(const c of document.querySelectorAll('#sum-today .lcard'))
+       if(c.querySelector('dt').textContent==='Wet') return c.querySelector('dd').textContent;
+     return 'no card';}).then(s=>s.replace('nappies','')), '1');
 
   console.log('--- the whole story counts them over the record ---');
   await page.click('#tab-sum'); await page.waitForTimeout(400);   // #go-stats lives here

@@ -45,9 +45,15 @@ Mum's own expressing has a tab of its own — see **The Pump tab** below.
 
 Four tiles for the things that happen many times a day, and **More** for everything else.
 The split is frequency, not importance: anything in More is two taps rather than one, which
-is the right trade for something done once a day or once a week. **Last bath** stays on the
-home screen even so — the input moved, the readout did not, because how long since the last
-bath is exactly the sort of thing you forget.
+is the right trade for something done once a day or once a week.
+
+**The home screen carries two readouts, not four.** *Last feed* and *Last poop* — the two
+questions you cannot answer by guessing. *Last wet* and *Last bath* used to sit beside them
+and were taken off: a wet nappy gives roughly the same answer every time you look, and a
+bath is a fixed part of the evening. Both are still logged, still counted on the Summary and
+still in the record; what went is the readout, not the entry. The gain is that all four
+logging tiles now sit on the first screen of a small phone without scrolling, which is what
+the screen is for.
 
 **The Summary tab splits the day's milk.** An **EBM** card and a **Formula** card, in
 millilitres he drank, and a column each on the seven-day table. They are kept apart because

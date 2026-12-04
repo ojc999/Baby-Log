@@ -1289,10 +1289,12 @@ function dosesIn(rows) {
 }
 
 /* A bath, either way it was ever written: the app logs `hygiene/bath`, the retired
-   Telegram bot logged a bare `bath` type, and both are in the archive. One predicate, so
-   the home screen's "last bath" and the lifetime count cannot disagree about what counts.
-   It was written for the BioGaia reminder, which is gone; the two callers below had the
-   same test spelled out by hand, so it stays and they use it. */
+   Telegram bot logged a bare `bath` type, and both are in the archive. Written for the
+   BioGaia reminder, which is gone, and then shared by the home screen's "last bath" card
+   and the lifetime count. The card has gone too, so the lifetime count on the whole-story
+   screen is the only caller left - but a bath counted by only one of its two spellings
+   would be a silent undercount of the archive, so the predicate stays here, named and
+   tested, rather than being spelled out by hand at its one call site. */
 function isBath(r) {
   return (r.type === 'hygiene' && r.subtype === 'bath') || r.type === 'bath';
 }
@@ -2140,13 +2142,14 @@ function lcard(label, main, sub, stale) {
 
 /* The "how long since" cards. This is the bit you read at 3am. */
 function renderLast() {
+  /* Last wet and Last bath were here and are not any more. Neither answered a question
+     worth a card: a wet nappy happens every couple of hours, so "2h ago" is the same
+     answer every time you look, and a bath is a fixed part of the evening rather than
+     something you lose track of. Both are still logged, still counted on the Summary and
+     still in the record - what went is the readout, not the entry. Fewer cards also means
+     the logging tiles sit higher on a small phone, which is what the screen is for. */
   var feed  = lastOf(function (r) { return r.type === 'feed'; });
   var poo   = lastOf(function (r) { return r.type === 'nappy' && (r.subtype === 'dirty' || r.subtype === 'both'); });
-  var wet   = lastOf(function (r) { return r.type === 'nappy' && (r.subtype === 'wet' || r.subtype === 'both'); });
-  /* One pass over both spellings, rather than all the new ones and then all the old:
-     looking for `hygiene/bath` first and only falling back meant a bot-era `bath` row
-     logged later than the last `hygiene/bath` would lose to the older entry. */
-  var bath  = lastOf(isBath);
   var pump  = lastOf(function (r) { return r.type === 'pump'; });
 
   function card(lbl, r, extra, staleAfterH) {
@@ -2166,8 +2169,6 @@ function renderLast() {
              (nxt ? ' · next ' + nxt : '');
     }, 4) +
     card('Last poop', poo, null, 30) +
-    card('Last wet', wet, null, 6) +
-    card('Last bath', bath, null, null) +
     (pump ? lcard('Mum last expressed', ago(pump.ms),
                   (pump.value !== null ? pump.value + ' ml · ' : '') + hhmm(pump.ms), false) : '');
 }

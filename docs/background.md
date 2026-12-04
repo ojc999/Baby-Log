@@ -939,6 +939,43 @@ litre of each in a day, so the test was demanding a width no real day could ever
 It now seeds three-figure volumes on both columns, a dozen feeds and nappies, and a night
 in double-figure hours: the widest a day can actually be.
 
+## 7m. Two readouts taken off the home screen
+
+*Last wet* and *Last bath* are gone from the home screen. Neither earned a card.
+
+A card there answers one question: *how long since?* That is worth a glance for a feed,
+because the gap drives the next one, and for a poop, because a long gap is the thing you
+want to notice. A wet nappy happens every couple of hours all day, so "2h ago" is the same
+answer every time you look — it carries no information you did not already have. A bath is
+a fixed part of the evening: you know whether it has happened because you were there.
+
+The rows are untouched. Both are still logged by the same buttons, still counted on the
+Summary — *Wet* has a card and a column — and still in the archive. What was removed is a
+readout, not an entry, which is the same distinction that kept `feed/bottle` readable after
+its button went.
+
+The gain is vertical. Four cards pushed the logging tiles down the page; with two, every
+tile and **More** fit the first screen of a small phone without scrolling. That matters more
+than it sounds: tapping a category is the thing this app is for, and a screen you have to
+scroll before you can log is a screen that loses entries at 3am. It is the same argument
+that kept *which breast comes next* on the Last feed line rather than giving it a card.
+
+`isBath()` outlived the card. It was written for the BioGaia reminder, shared with the
+*Last bath* card, and both are now gone — but the lifetime bath count on the whole-story
+screen still uses it, and a bath counted by only one of its two spellings (`hygiene/bath`
+from the app, a bare `bath` from the retired Telegram bot) would be a silent undercount of
+the archive. So it stays named and tested rather than being spelled out by hand at its one
+remaining call site.
+
+**A note on `lastOf()`.** It returns the last row in the array that matches, not the row
+with the greatest timestamp. That is correct only because every path that writes `entries`
+— `add`, undo, `absorbOwn`, `mergeForeign` — sorts by `ms` before saving, so what comes back
+out of storage is always in time order. The invariant is not enforced at the point of use.
+A seeded test that wrote unsorted rows straight into `localStorage` made the home screen
+read **53h ago** for a feed logged ninety minutes earlier, in alarm amber. Nothing in the
+app can produce that today; if a future write path appends without sorting, this is where it
+will show up, and it will look like a data problem rather than an ordering one.
+
 ## 8. Privacy
 
 - **Public repo: the app only.** No data, ever.

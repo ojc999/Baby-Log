@@ -97,6 +97,19 @@ what it is, and lists decisions that look arbitrary and are not.
   page read `Simeticone and BioGaia are logged on the feed they went into` for a whole
   change after BioGaia moved to a button of its own. No test saw it; a screenshot did.
   `doses.test.js` now checks that hint against `ADDS` itself.
+- **The home screen carries two readouts, not four.** *Last feed* and *Last poop* only.
+  *Last wet* and *Last bath* were taken off: a wet nappy gives the same answer every time
+  you look, and a bath is a fixed part of the evening, so neither answered a question you
+  could not already answer. The rows are untouched — still logged, still counted on the
+  Summary, still in the archive. A readout is not an entry. Keep the grid short: four cards
+  pushed the logging tiles off the first screen of a small phone, and a screen you must
+  scroll before logging loses entries at 3am.
+- **`lastOf()` trusts `entries` to be in time order.** It returns the last matching row in
+  the array, not the greatest `ms`. Every write path — `add`, undo, `absorbOwn`,
+  `mergeForeign` — sorts before saving, so this holds; nothing checks it at the point of
+  use. A test that seeded unsorted rows into `localStorage` made the home screen read
+  `53h ago` in alarm amber for a feed logged ninety minutes earlier. If you add a path that
+  appends without sorting, this is what breaks, and it will look like bad data.
 - **Never let two cards on one screen share a name.** The rule was written when `biogaia`
   was both a retired feed addition and a daily entry of its own: the feed-dose card is
   labelled `BioGaia in feeds` for that reason, and keeps the label now that the daily card
