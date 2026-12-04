@@ -880,6 +880,65 @@ longer offers a bare `60ml` as an example.
 
 ---
 
+## 7l. What the daily summary counts
+
+Two figures on that screen were wrong in ways nobody would have noticed from reading the
+code, and both were found by seeding a day and looking at it.
+
+**The night counted as nothing.** Both summaries built a day by filtering rows to that day
+and handing them to `sleepIntervals()`. That works for a nap. It does not work for the
+night: a sleep from 23:10 to 05:40 is a start with no end on the first day and an end with
+no start on the second, so it fell into `unpaired` on both. The longest sleep of the day —
+the one a parent actually wants the number for — counted as **zero on both days**, and both
+days were marked `*`, which on that screen means *an entry was missed, so this total is an
+undercount*. Perfect logging was reported as a data gap.
+
+`sleepOnDay(day, allRows)` pairs over the whole record and then clips each pair to the day:
+a night from 23:10 to 05:40 gives 50 minutes to the first day and 5h 40m to the second.
+Each day gets the sleep that happened in it, and the two still add to the night. `longest`
+is the longest stretch *within* the day rather than the whole sleep, because a sub-figure
+larger than the total above it reads as a mistake. `unpaired` now means only what it has
+always claimed to mean — an entry that was missed — and is reported against the day the
+orphan is on, so `*` appears only where something is genuinely absent.
+
+The day boundary is Singapore midnight, from a fixed `+08:00`. That is exact rather than
+approximate: Singapore has no daylight saving and has not changed offset since 1982, which
+is the same assumption `isoSG` already writes into every row.
+
+**One `ml` column hid the question.** The summaries added every millilitre he drank into a
+single figure. But a bottle of her milk and a bottle of formula are different facts: one is
+what she managed to express, the other is what had to be made up, and the relationship
+between them is the whole reason the Pump tab exists. `milkOf()` splits them — `ebm`,
+`formula`, and `other` — and the Summary shows a card each and the seven-day table a column
+each.
+
+Both cards appear whenever there was any milk at all, including the one that is zero. A
+card that simply vanishes cannot tell you whether he had no formula or whether nobody
+logged it, and "no formula today" is often the thing you are looking for.
+
+`other` is the retired `feed/bottle` button: milk of a kind nobody recorded. It is counted
+on its own, named on its own card and marked with a `?` in the table, and never folded into
+either real column — guessing which it was would be inventing a fact the row does not carry.
+Breast minutes stay out of every volume, because minutes are not millilitres.
+
+**Two numbers about the same milk now sit on one screen**, so they say which is which. The
+`EBM` card reads *ml he drank*; the `Mum expressed` card reads *ml she expressed*. Unlabelled
+they would read as the same measurement reported twice, which is the error the standing rule
+against adding expressing to a feed exists to prevent.
+
+**The ninth column cost a measurement.** Splitting `ml` in two took the table from eight
+columns to nine, and it scrolls inside `.wrap` rather than pushing the page, so an overflow
+is invisible. Dropping the cell padding from 5px to 4px bought the room: nine columns now
+fit a 375, 390, 393 or 430 point phone, and a 360 or 320 point one scrolls as before. A
+further eight pixels were available by heading the nappy column `Poo` instead of `Dirty`,
+and were deliberately left on the table — the card on the same screen reads **Dirty**, and
+one thing under two names reads as two measures.
+
+The first version of that width test seeded four-figure daily volumes. No infant drinks a
+litre of each in a day, so the test was demanding a width no real day could ever ask for.
+It now seeds three-figure volumes on both columns, a dozen feeds and nappies, and a night
+in double-figure hours: the widest a day can actually be.
+
 ## 8. Privacy
 
 - **Public repo: the app only.** No data, ever.

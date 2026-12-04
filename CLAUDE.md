@@ -52,7 +52,24 @@ what it is, and lists decisions that look arbitrary and are not.
   looks plausible.
 - **Never add expressing to a feed.** `pump` is what came out of her; `feed/expressed` is
   what he drank. Summing them counts the same milk twice. The Pump tab's figures and the
-  Log tab's figures are drawn from the two separately, and must stay that way.
+  Log tab's figures are drawn from the two separately, and must stay that way. Both now
+  appear on the Summary — `EBM` and `Mum expressed` — so their subtitles say *ml he drank*
+  and *ml she expressed*. Two bare millilitre figures about the same milk, side by side
+  and unlabelled, is the mistake this rule exists to prevent.
+- **Never total a day's milk as one number.** `milkOf()` splits what he drank into `ebm`,
+  `formula` and `other`, because what she managed to express and what had to be made up
+  are different facts — a single `ml` figure hides exactly the comparison the Pump tab
+  exists for. `other` is the retired `feed/bottle`: milk of a kind nobody recorded. It is
+  named on screen (a card, and a `?` in the table) and never folded into either real
+  column, because guessing which it was would be inventing a fact the row does not carry.
+  Breast minutes stay out of all of them: minutes are not millilitres.
+- **Never hand a day's rows to `sleepIntervals()` and call the result that day's sleep.**
+  A sleep from 23:10 to 05:40 is then a start with no end on one day and an end with no
+  start on the next, so the longest sleep of the day — the whole night — counted as
+  nothing on **both** days, and both were marked `*` as having a missed entry. Perfect
+  logging read as a data gap, and the figure a parent most wants was the one always
+  missing. `sleepOnDay(day, allRows)` pairs over the whole record and clips to the day, so
+  the night is split between the two days it covers and `*` means only what it says.
 - **Never delete an entry.** Undo marks `type: "deleted"` and keeps the row. A correction
   is the same thing twice over: mark the original `deleted`, write a new entry. Never
   edit a row in place, however much easier it looks. Undoing the *other* phone's entry
@@ -64,13 +81,18 @@ what it is, and lists decisions that look arbitrary and are not.
   repo, where history keeps everything anyway. Do not reuse it for anything narrower: if
   a single entry is wrong, that is what Fix and undo are for.
 - **Never rename or repurpose a field** in the data contract. Add one if you must.
-- **Never widen the seven-day table without measuring it.** It is eight columns at its
+- **Never widen the seven-day table without measuring it.** It is nine columns at its
   widest and `.wrap` scrolls sideways, so an overflow is silent — the page looks fine and
-  a column is simply off the edge. Two things buy the room it now has: the first column
-  wraps, so the `today` marker sits under the date rather than beside it, and the cell
-  padding is `5px`. Both are load-bearing; `doses.test.js` seeds a day that is widest in
-  every column at once and asserts nothing scrolls at 375px or 390px. A 320px phone still
-  scrolls, which is what `.wrap` is for.
+  a column is simply off the edge. Two things buy the room it has: the first column wraps,
+  so the `today` marker sits under the date rather than beside it, and the cell padding is
+  `4px`. Both are load-bearing; `doses.test.js` seeds a day that is widest in every column
+  at once and asserts nothing scrolls at 375, 390, 393 or 430px. **Seed a day that is
+  physiologically possible** — an earlier version seeded four-figure daily volumes, which
+  no infant drinks, and so demanded a width no real day would ever need. 360px (the
+  discontinued mini) and 320px (the first SE) scroll the table, which is what `.wrap` is
+  for. Eight more pixels are available by heading the nappy column `Poo` instead of
+  `Dirty`; they were deliberately not taken, because the card on the same screen reads
+  **Dirty** and two words for one thing reads as two different measures.
 - **Never leave a page's prose naming an option the pickers no longer offer.** The Feed
   page read `Simeticone and BioGaia are logged on the feed they went into` for a whole
   change after BioGaia moved to a button of its own. No test saw it; a screenshot did.

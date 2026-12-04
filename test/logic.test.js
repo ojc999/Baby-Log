@@ -5,7 +5,7 @@ const m = html.match(/<script>([\s\S]*)<\/script>/);
 if (!m) { console.error('No <script> block found in index.html'); process.exit(1); }
 const src = m[1];
 // expose internals for testing
-eval(src + '\n;global.__api = {parseMessage, add, undo, entries:()=>entries, setEntries:v=>{entries=v}, dirty:()=>dirty, jsonlFor, mergeForeign, sleepIntervals, daySG, isoSG, hhmm, dur, describe, label, stamp, cfg, setAbs:v=>{absTime=v}, setOff:v=>{offsetMin=v}, CATS, SHEETS, CAT_OF, LABELS, numOrNull, pumpOf, pumpStats, parsePumpNotes, splitTop_, readSession_, dayFromDM_, statsOf, addsJoin, addsSplit, addsWords, takesAdds, ADDS, ADD_DAILY, ADD_SHORT, ADD_WORD, ADD_LABEL, dosesIn, isBath, lastOf};');
+eval(src + '\n;global.__api = {parseMessage, add, undo, entries:()=>entries, setEntries:v=>{entries=v}, dirty:()=>dirty, jsonlFor, mergeForeign, sleepIntervals, daySG, isoSG, hhmm, dur, describe, label, stamp, cfg, setAbs:v=>{absTime=v}, setOff:v=>{offsetMin=v}, CATS, SHEETS, CAT_OF, LABELS, numOrNull, pumpOf, pumpStats, parsePumpNotes, splitTop_, readSession_, dayFromDM_, statsOf, addsJoin, addsSplit, addsWords, takesAdds, ADDS, ADD_DAILY, ADD_SHORT, ADD_WORD, ADD_LABEL, dosesIn, isBath, lastOf, sleepOnDay, milkOf, sgMidnight};');
 const A = global.__api;
 let fail = 0;
 const t = (n, got, want) => { const ok = String(got) === String(want); if (!ok) fail++;
@@ -447,6 +447,70 @@ A.setEntries([]);
 A.add('med','biogaia',null,'','','b', Date.parse('2026-11-01T20:00:00+08:00'));
 t('such a row is not counted as a feed', A.statsOf().feeds, 0);
 t('nor as anything else with a number', A.statsOf().rows, 1);
+
+console.log('\n--- the night that runs through midnight ---');
+// The summaries used to hand sleepIntervals one day's rows at a time, so a sleep from
+// 23:10 to 05:40 was a start with no end on one day and an end with no start on the next.
+// The longest sleep of the day counted as nothing on BOTH days, and both were marked as
+// having a missed entry. Perfect logging read as a data gap.
+A.setEntries([]);
+A.add('sleep','start',null,'','','down', Date.parse('2026-12-02T23:10:00+08:00'));
+A.add('sleep','end',  null,'','','up',   Date.parse('2026-12-03T05:40:00+08:00'));
+A.add('sleep','start',null,'','','down', Date.parse('2026-12-03T09:00:00+08:00'));
+A.add('sleep','end',  null,'','','up',   Date.parse('2026-12-03T10:30:00+08:00'));
+const n1 = A.sleepOnDay('2026-12-02', A.entries());
+const n2 = A.sleepOnDay('2026-12-03', A.entries());
+t('the evening before midnight counts on that day', A.dur(n1.ms), '50m');
+t('and the rest on the next, with the nap', A.dur(n2.ms), '7h 10m');
+t('the two halves still add up to the night plus the nap',
+  A.dur(n1.ms + n2.ms), '8h 0m');
+t('neither day is marked as having missed an entry', n1.unpaired.length + n2.unpaired.length, 0);
+t('the longest stretch never exceeds the day it sits under',
+  n2.longest <= n2.ms && A.dur(n2.longest), '5h 40m');
+t('a day with sleep running through it has parts to show', n1.parts, 1);
+
+// A genuinely missed entry must still be visible, and on the day it is missing from.
+A.setEntries([]);
+A.add('sleep','start',null,'','','down', Date.parse('2026-12-02T14:00:00+08:00'));
+A.add('sleep','start',null,'','','down', Date.parse('2026-12-03T14:00:00+08:00'));
+A.add('sleep','end',  null,'','','up',   Date.parse('2026-12-03T15:30:00+08:00'));
+t('the orphaned start is reported on its own day',
+  A.sleepOnDay('2026-12-02', A.entries()).unpaired.length, 1);
+t('and not on the day after it', A.sleepOnDay('2026-12-03', A.entries()).unpaired.length, 0);
+t('the clean sleep on that day still counts',
+  A.dur(A.sleepOnDay('2026-12-03', A.entries()).ms), '1h 30m');
+
+// A sleep longer than a day would otherwise overflow the day it is clipped to.
+A.setEntries([]);
+A.add('sleep','start',null,'','','down', Date.parse('2026-12-01T22:00:00+08:00'));
+A.add('sleep','end',  null,'','','up',   Date.parse('2026-12-03T02:00:00+08:00'));
+t('a day wholly inside one sleep counts the whole day, not more',
+  A.dur(A.sleepOnDay('2026-12-02', A.entries()).ms), '24h 0m');
+t('midnight is Singapore midnight, not the machine\'s',
+  new Date(A.sgMidnight('2026-12-02')).toISOString(), '2026-12-01T16:00:00.000Z');
+
+console.log('\n--- what he drank, split by what it was ---');
+// One `ml` figure hid the comparison the Pump tab exists for: how much she managed to
+// express against how much had to be made up.
+const mk = A.milkOf([
+  {type:'feed',subtype:'expressed',unit:'ml', value:80},
+  {type:'feed',subtype:'formula',  unit:'ml', value:95},
+  {type:'feed',subtype:'expressed',unit:'ml', value:60},
+  {type:'feed',subtype:'breast',   unit:'min',value:18},
+  {type:'feed',subtype:'bottle',   unit:'ml', value:40},   // the retired button
+  {type:'pump',subtype:'',         unit:'ml', value:120},  // hers, never his
+  {type:'nappy',subtype:'wet'}
+]);
+t('her milk is totalled on its own', mk.ebm, 140);
+t('formula on its own', mk.formula, 95);
+t('a bottle of unrecorded kind is neither, and is not lost', mk.other, 40);
+t('the three still make the total', mk.ebm + mk.formula + mk.other, mk.ml);
+t('breast minutes are not millilitres', mk.min, 18);
+t('and are not added to any volume', mk.ml, 275);
+t('every feed is counted once, whatever it was', mk.feeds, 5);
+t('expressing is not a feed', A.milkOf([{type:'pump',unit:'ml',value:90}]).ml, 0);
+t('nothing logged is zero, not undefined', JSON.stringify(A.milkOf([])),
+  JSON.stringify({ebm:0,formula:0,other:0,ml:0,min:0,feeds:0}));
 
 console.log('\n--- one predicate for a bath, written two ways over the years ---');
 // Orphaned when the reminder went. Kept because the home screen and the lifetime count

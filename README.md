@@ -49,6 +49,21 @@ is the right trade for something done once a day or once a week. **Last bath** s
 home screen even so — the input moved, the readout did not, because how long since the last
 bath is exactly the sort of thing you forget.
 
+**The Summary tab splits the day's milk.** An **EBM** card and a **Formula** card, in
+millilitres he drank, and a column each on the seven-day table. They are kept apart because
+one is what she managed to express and the other is what had to be made up — a single total
+hides exactly the comparison the Pump tab exists for. Both cards show whenever there was any
+milk, including the one that reads zero: a card that disappears cannot tell you whether he
+had no formula or whether nobody logged it. Breastfeeds carry minutes rather than
+millilitres and are in neither — the **Feeds** card still has the day's whole total. The
+**Mum expressed** card is what came *out* of her, not what he drank, and says so.
+
+**Sleep that runs through midnight is counted on both days it covers.** A night from 23:10
+to 05:40 puts 50 minutes on the first day and 5h 40m on the second. It used to count as
+nothing on either, and mark both days with a **\*** meaning an entry had been missed — so a
+perfectly logged night looked like a data gap. That **\*** now appears only when an entry
+really is missing.
+
 **The Summary tab counts the day's doses.** A Simeticone card, on a day it was given, a
 Vitamin D card every day, and a column on the seven-day table for each of them — **Sim**
 and **VitD** — so you can see today against the days behind it. A column appears only in a

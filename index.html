@@ -295,7 +295,7 @@ button,.tab,.chip,.tile{-webkit-touch-callout:none;-webkit-user-select:none;user
 /* ───── week table ───── */
 .wrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
 table.week{border-collapse:collapse;width:100%;font-size:13px}
-table.week th,table.week td{text-align:right;padding:8px 5px;border-bottom:1px solid var(--line);white-space:nowrap}
+table.week th,table.week td{text-align:right;padding:8px 4px;border-bottom:1px solid var(--line);white-space:nowrap}
 table.week th{font-size:10px;font-weight:600;letter-spacing:.07em;text-transform:uppercase;color:var(--ink-faint)}
 table.week td{font-family:var(--mono);font-variant-numeric:tabular-nums}
 table.week th:first-child,table.week td:first-child{text-align:left;white-space:normal}
@@ -1584,6 +1584,67 @@ function sleepIntervals(rows) {
   return out;
 }
 
+/* Midnight in Singapore, as a timestamp. The zone has no daylight saving and has not
+   changed since 1982, so a fixed +08:00 is exact rather than approximate - the same
+   assumption `isoSG` already writes into every row. */
+function sgMidnight(day) { return Date.parse(day + 'T00:00:00+08:00'); }
+
+/* How much of a day was spent asleep, counting the night that runs through midnight.
+   `sleepIntervals` pairs entries, but the summaries used to hand it one day's rows at a
+   time: a sleep from 23:10 to 05:40 then looked like a start with no end on one day and
+   an end with no start on the next, so the longest sleep of the day - the whole night -
+   counted as nothing on BOTH days, and both were marked with a `*` saying an entry had
+   been missed. Perfect logging read as a data gap, and the figure a parent most wants was
+   the one always missing.
+
+   So pairs are formed over the whole record and then clipped to the day. A night from
+   23:10 to 05:40 gives 50 minutes to the first day and 5h 40m to the second: each day
+   gets the sleep that actually happened in it, and the two still add up to the night.
+   `longest` is the longest stretch within the day for the same reason - a sub-figure
+   larger than the total it sits under would read as a mistake.
+
+   `unpaired` still means what it has always meant: an entry that was missed. It is now
+   reported against the day the orphaned entry is on, so the `*` only appears where
+   something is genuinely absent. */
+function sleepOnDay(day, allRows) {
+  var t0 = sgMidnight(day), t1 = t0 + 86400000;
+  var si = sleepIntervals(allRows);
+  var total = 0, longest = 0, parts = 0;
+  si.pairs.forEach(function (p) {
+    var a = Math.max(p.start.ms, t0), b = Math.min(p.end.ms, t1);
+    if (b <= a) return;
+    total += b - a;
+    if (b - a > longest) longest = b - a;
+    parts++;
+  });
+  var orphans = si.unpaired.filter(function (r) { return daySG(r.ms) === day; });
+  return { ms: total, longest: longest, parts: parts, unpaired: orphans };
+}
+
+/* What he drank, split by what it was. Kept apart rather than summed because a bottle of
+   formula and a bottle of her milk are different facts: one is what she managed to express
+   and he took, the other is what had to be made up. A single `ml` figure hides exactly the
+   comparison the Pump tab exists to support.
+
+   `feed/bottle` is the retired button - a bottle of milk of unrecorded kind. It is counted
+   on its own as `other` and never folded into either, because guessing which it was would
+   be inventing a fact the row does not carry. Breast minutes stay separate again: they are
+   minutes, not millilitres, and adding them to a volume would be nonsense. */
+function milkOf(rows) {
+  var out = { ebm: 0, formula: 0, other: 0, ml: 0, min: 0, feeds: 0 };
+  rows.forEach(function (r) {
+    if (r.type !== 'feed') return;
+    out.feeds++;
+    if (r.unit === 'min' && r.value) { out.min += r.value; return; }
+    if (r.unit !== 'ml' || !r.value) return;
+    out.ml += r.value;
+    if (r.subtype === 'expressed') out.ebm += r.value;
+    else if (r.subtype === 'formula') out.formula += r.value;
+    else out.other += r.value;
+  });
+  return out;
+}
+
 /* ═══════════════════════ GitHub ═══════════════════════ */
 /* The browser calls the API directly. GitHub sends Access-Control-Allow-Origin: *,
    so no server is needed anywhere. */
@@ -2217,15 +2278,16 @@ function renderCat() {
 function renderSummary() {
   var today = daySG(Date.now());
   var rows = live().filter(function (r) { return daySG(r.ms) === today; });
+  var milk = milkOf(rows);
   var feeds = rows.filter(function (r) { return r.type === 'feed'; });
-  var ml = feeds.reduce(function (a, r) { return a + (r.unit === 'ml' && r.value ? r.value : 0); }, 0);
-  var bf = feeds.reduce(function (a, r) { return a + (r.unit === 'min' && r.value ? r.value : 0); }, 0);
+  var ml = milk.ml, bf = milk.min;
   var nap = rows.filter(function (r) { return r.type === 'nappy'; });
   var wet = nap.filter(function (r) { return r.subtype === 'wet' || r.subtype === 'both'; }).length;
   var dirt = nap.filter(function (r) { return r.subtype === 'dirty' || r.subtype === 'both'; }).length;
-  var si = sleepIntervals(rows);
-  var slept = si.pairs.reduce(function (a, p) { return a + p.ms; }, 0);
-  var longest = si.pairs.reduce(function (a, p) { return Math.max(a, p.ms); }, 0);
+  /* Over the whole record, not just today's rows, so the night that runs through
+     midnight is counted on both the days it covers rather than on neither. */
+  var si = sleepOnDay(today, live());
+  var slept = si.ms, longest = si.longest;
   var cry = rows.filter(function (r) { return r.type === 'cry'; })
                 .reduce(function (a, r) { return a + (r.value || 0); }, 0);
   var pumped = rows.filter(function (r) { return r.type === 'pump'; })
@@ -2234,11 +2296,21 @@ function renderSummary() {
 
   $('sum-today').innerHTML =
     lcard('Feeds', feeds.length, ml ? ml + ' ml' + (bf ? ' + ' + bf + ' min' : '') : (bf ? bf + ' min' : 'no volumes'), false) +
-    lcard('Slept', si.pairs.length ? dur(slept) : '—', si.pairs.length ? 'longest ' + dur(longest) : 'no complete sleeps', false) +
+    lcard('Slept', si.parts ? dur(slept) : '—', si.parts ? 'longest ' + dur(longest) : 'no complete sleeps', false) +
+    /* Shown together whenever there was any milk at all, including the one that was zero.
+       A card that simply disappears cannot tell you whether he had no formula or whether
+       nobody logged it, and "no formula today" is the whole point of looking. */
+    (ml ? lcard('EBM', milk.ebm, 'ml he drank', false) +
+          lcard('Formula', milk.formula, 'ml he drank', false) : '') +
+    /* Only on a day one of the retired Bottle rows turns up - milk of a kind nobody
+       recorded. Named rather than quietly added to one of the two above. */
+    (milk.other ? lcard('Bottle, kind not recorded', milk.other, 'ml he drank', true) : '') +
     lcard('Wet', wet, 'nappies', false) +
     lcard('Dirty', dirt, 'nappies', dirt === 0) +
     (cry ? lcard('Unsettled', cry, 'minutes', false) : '') +
-    (pumped ? lcard('Mum expressed', pumped, 'ml', false) : '') +
+    /* "she expressed", against the EBM card's "he drank" - the two numbers are different
+       facts about the same milk and must never read as the same one. */
+    (pumped ? lcard('Mum expressed', pumped, 'ml she expressed', false) : '') +
     /* A card each, and only on a day it was given - the same way the unsettled and
        expressing cards come and go. Nothing here says what the daily maximum is: that is
        a fact about a particular product, not about this record, and a limit invented by
@@ -2279,29 +2351,32 @@ function renderSummary() {
   var addCols = ADDS.map(function (a) { return a[0]; }).filter(function (k) {
     return days.some(function (d) { return weekDoses[d][k] > 0; });
   });
+  var anyOther = days.some(function (d) {
+    return milkOf(live().filter(function (r) { return daySG(r.ms) === d; })).other > 0;
+  });
 
-  var head = '<tr><th>Day</th><th>Feeds</th><th>ml</th><th>Wet</th><th>Dirty</th><th>Slept</th>' +
+  var head = '<tr><th>Day</th><th>Feeds</th><th>EBM</th><th>Fml</th><th>Wet</th><th>Dirty</th><th>Slept</th>' +
              addCols.map(function (k) { return '<th>' + (ADD_SHORT[k] || k) + '</th>'; }).join('') +
              '</tr>';
   var body = days.map(function (d) {
     var rr = live().filter(function (r) { return daySG(r.ms) === d; });
     if (!rr.length) {
       return '<tr' + (d === today ? ' class="today"' : '') + '><td>' + dayShort(d) +
-             '</td><td colspan="' + (5 + addCols.length) +
+             '</td><td colspan="' + (6 + addCols.length) +
              '" style="text-align:right;color:var(--ink-faint)">nothing logged</td></tr>';
     }
-    var f = rr.filter(function (r) { return r.type === 'feed'; });
-    var v = f.reduce(function (a, r) { return a + (r.unit === 'ml' && r.value ? r.value : 0); }, 0);
+    var mk = milkOf(rr);
     var nn = rr.filter(function (r) { return r.type === 'nappy'; });
-    var s2 = sleepIntervals(rr);
-    var sl = s2.pairs.reduce(function (a, p) { return a + p.ms; }, 0);
+    /* The whole record again, not this day's rows: see sleepOnDay. */
+    var s2 = sleepOnDay(d, live());
     return '<tr' + (d === today ? ' class="today"' : '') + '>' +
       '<td>' + dayShort(d) + '</td>' +
-      '<td>' + f.length + '</td>' +
-      '<td>' + (v || '—') + '</td>' +
+      '<td>' + mk.feeds + '</td>' +
+      '<td>' + (mk.ebm || '—') + '</td>' +
+      '<td>' + (mk.formula || '—') + (mk.other ? '<sup>?</sup>' : '') + '</td>' +
       '<td>' + nn.filter(function (r) { return r.subtype === 'wet' || r.subtype === 'both'; }).length + '</td>' +
       '<td>' + nn.filter(function (r) { return r.subtype === 'dirty' || r.subtype === 'both'; }).length + '</td>' +
-      '<td>' + (s2.pairs.length ? dur(sl) : '—') + (s2.unpaired.length ? '*' : '') + '</td>' +
+      '<td>' + (s2.parts ? dur(s2.ms) : '—') + (s2.unpaired.length ? '*' : '') + '</td>' +
       addCols.map(function (k) {
         return '<td>' + (weekDoses[d][k] || '—') + '</td>';
       }).join('') + '</tr>';
@@ -2313,10 +2388,17 @@ function renderSummary() {
            return '<b>' + (ADD_SHORT[k] || k) + '</b> is ' + (ADD_WORD[k] || k);
          }).join(', ') + ', counted one to a feed. '
        : '') +
+    '<b>EBM</b> is her milk, <b>Fml</b> formula, in millilitres he drank — kept apart ' +
+    'because one is what she managed to express and the other is what had to be made up. ' +
+    'Breastfeeds carry minutes rather than millilitres and are in neither column. ' +
+    '<b>Slept</b> counts the night across midnight, split between the two days it covers. ' +
     'Counts only what is in this app — this device plus whatever the other one had ' +
     'pushed when it was last read. A <b>*</b> marks a day with an unpaired sleep entry, ' +
-    'so its total is an undercount. For anything beyond a week, ask a Claude Code session ' +
-    'to chart <code>data/raw/</code>.';
+    'so its total is an undercount' +
+    (anyOther ? '; a <b>?</b> marks millilitres from the retired Bottle button, which ' +
+                'does not say which kind of milk it was' : '') +
+    '. For anything beyond a week, ask a Claude Code session to chart ' +
+    '<code>data/raw/</code>.';
 
   var growth = {};
   live().filter(function (r) { return r.type === 'measure'; })

@@ -34,6 +34,16 @@ const weekRow=(page,day)=>page.evaluate(d=>{
   return null;},day);
 const weekHead=page=>page.evaluate(()=>
   [...document.querySelectorAll('#sum-week tr:first-child th')].map(h=>h.textContent));
+// By column name, not by position: the dose columns come and go, so counting from either
+// end of a row silently reads the wrong figure the moment a week has simeticone in it.
+const weekCell=(page,day,head)=>page.evaluate(([d,h])=>{
+  const hs=[...document.querySelectorAll('#sum-week tr:first-child th')].map(x=>x.textContent);
+  const i=hs.indexOf(h);
+  if(i<0) return '(no such column: '+hs.join(',')+')';
+  for(const tr of document.querySelectorAll('#sum-week tr'))
+    if((tr.cells[0]||{}).textContent===d)
+      return tr.cells[i] ? tr.cells[i].textContent : '(no such cell)';
+  return '(no such day)';},[day,head]);
 
 // addInitScript serialises the function, so it cannot see anything from this scope:
 // the rows have to travel as an argument or they arrive as an empty page.
@@ -85,7 +95,7 @@ async function open_(b, rows, width) {
 
   console.log('--- and the days behind it ---');
   const head = await weekHead(page);
-  t('the week table gains a column', head.join(','), 'Day,Feeds,ml,Wet,Dirty,Slept,Sim');
+  t('the week table gains a column', head.join(','), 'Day,Feeds,EBM,Fml,Wet,Dirty,Slept,Sim');
   t('today reads three', (await weekRow(page,'11 Nov')).pop(), '3');
   t('yesterday one', (await weekRow(page,'10 Nov')).pop(), '1');
   t('a day with feeds but no doses reads as a dash', (await weekRow(page,'9 Nov')).pop(), '—');
@@ -97,7 +107,7 @@ async function open_(b, rows, width) {
   t('a day with nothing at all still spans the right width', await page.evaluate(()=>{
      for(const tr of document.querySelectorAll('#sum-week tr'))
        if(/nothing logged/.test(tr.textContent)) return tr.cells[1].getAttribute('colspan');
-     return 'no empty day';}), '6');
+     return 'no empty day';}), '7');
   await page.context().close();
 
   console.log('--- a week with none: no column, no clutter ---');
@@ -108,11 +118,11 @@ async function open_(b, rows, width) {
   const c2 = await cards(page);
   t('no card for something that was not given', c2['Simeticone'][0], '(no such card)');
   t('and no column either',
-     (await weekHead(page)).join(','), 'Day,Feeds,ml,Wet,Dirty,Slept');
+     (await weekHead(page)).join(','), 'Day,Feeds,EBM,Fml,Wet,Dirty,Slept');
   t('the empty-day span narrows to match', await page.evaluate(()=>{
      for(const tr of document.querySelectorAll('#sum-week tr'))
        if(/nothing logged/.test(tr.textContent)) return tr.cells[1].getAttribute('colspan');
-     return 'no empty day';}), '5');
+     return 'no empty day';}), '6');
   t('and the note does not explain a column that is not there',
      /is simeticone/.test(await page.textContent('#sum-weeknote')), false);
   // Vitamin D is the one addition whose absence is itself the finding.
@@ -143,7 +153,7 @@ async function open_(b, rows, width) {
      const n=[...document.querySelectorAll('#sum-today .lcard')].map(c=>c.querySelector('dt').textContent);
      return n.length - new Set(n).size;}), 0);
   t('the table carries a column for each, in picker order',
-     (await weekHead(page)).join(','), 'Day,Feeds,ml,Wet,Dirty,Slept,Sim,VitD');
+     (await weekHead(page)).join(','), 'Day,Feeds,EBM,Fml,Wet,Dirty,Slept,Sim,VitD');
   t('today reads two simeticone and one vitamin D',
      (await weekRow(page,'11 Nov')).slice(-2).join('/'), '2/1');
   t('yesterday the other way round', (await weekRow(page,'10 Nov')).slice(-2).join('/'), '—/1');
@@ -153,8 +163,8 @@ async function open_(b, rows, width) {
   t('and an empty day spans both', await page.evaluate(()=>{
      for(const tr of document.querySelectorAll('#sum-week tr'))
        if(/nothing logged/.test(tr.textContent)) return tr.cells[1].getAttribute('colspan');
-     return 'no empty day';}), '7');
-  // Eight columns is the widest this table ever gets. It was already too wide for a
+     return 'no empty day';}), '8');
+  // Nine columns is the widest this table ever gets. It was already too wide for a
   // 320px phone at seven, and `.wrap` scrolls sideways for exactly that - but the page
   // behind it must not move, or every tab goes with it. Measured at 320 (iPhone SE,
   // first generation), then at the two sizes a phone in use today actually is.
@@ -168,21 +178,30 @@ async function open_(b, rows, width) {
   t('and the page behind it does not move', fitted.page <= fitted.win, true);
   await page.context().close();
 
-  // A day at its widest in every column at once, which is what the table has to hold:
-  // a four-figure millilitre total, two-figure feed and nappy counts, and a sleep total
-  // in double-figure hours. Seeded rather than assumed, because the column that overflows
-  // is always the one nobody pictured.
+  // A day at its widest in every column at once. Three-figure volumes on BOTH milk
+  // columns, a dozen feeds and nappies, and a night in double-figure hours - a four-figure
+  // daily volume is not physiologically possible for an infant, so seeding one would have
+  // made the table fail a test no real day could set. Seeded rather than assumed, because
+  // the column that overflows is always the one nobody pictured.
   const widest = [
-    ['2026-11-11T02:00:00+08:00','sleep','start'],
-    ['2026-11-11T13:40:00+08:00','sleep','end'],       // 11h 40m
+    ['2026-11-10T20:00:00+08:00','sleep','start'],
+    ['2026-11-11T08:20:00+08:00','sleep','end'],       // runs through midnight
     ['2026-11-10T09:00:00+08:00','feed','formula',90,'ml','vitd']
   ];
-  for (let i = 0; i < 11; i++) {
+  for (let i = 0; i < 6; i++) {
     widest.push(['2026-11-11T0' + (i % 10) + ':' + (10 + i) + ':00+08:00',
-                 'feed','formula',95,'ml','simeticone' + (i ? '' : '+vitd')]);
+                 'feed','expressed',95,'ml','simeticone' + (i ? '' : '+vitd')]);
+    widest.push(['2026-11-11T1' + (i % 10) + ':' + (10 + i) + ':00+08:00',
+                 'feed','formula',95,'ml','']);
     widest.push(['2026-11-11T0' + (i % 10) + ':' + (20 + i) + ':00+08:00','nappy','both']);
+    widest.push(['2026-11-11T1' + (i % 10) + ':' + (40 + i) + ':00+08:00','nappy','wet']);
   }
-  for (const w of [375, 390]) {
+  // 375 is an iPhone SE, 390 a 13/14, 393 a 15/16, 430 a Pro Max. A 360pt phone (the
+  // discontinued 12/13 mini) and the 320pt first-generation SE scroll the table instead:
+  // the nine columns need 336px and a 360pt phone's box is 328. Eight more pixels were
+  // available by heading the column "Poo" rather than "Dirty", and were not taken - the
+  // card on the same screen says DIRTY, and two words for one thing reads as two measures.
+  for (const w of [375, 390, 393, 430]) {
     page = await open_(b, widest, w);
     const fit = await page.evaluate(()=>{
       const tb=document.getElementById('sum-week');
@@ -190,8 +209,8 @@ async function open_(b, rows, width) {
               scrolls:tb.parentElement.scrollWidth > tb.parentElement.clientWidth,
               page:document.documentElement.scrollWidth, win:window.innerWidth};});
     console.log('   at '+w+'px:', JSON.stringify(fit));
-    t('all eight columns are on screen at '+w+'px, no swiping',
-       fit.cols+'/'+fit.scrolls, '8/false');
+    t('all nine columns are on screen at '+w+'px, no swiping',
+       fit.cols+'/'+fit.scrolls, '9/false');
     t('and the page does not scroll sideways at '+w+'px', fit.page <= fit.win, true);
     // The today marker is what made room: under the date, not beside it.
     t('the row for today still says so at '+w+'px', await page.evaluate(()=>{
@@ -200,6 +219,69 @@ async function open_(b, rows, width) {
        '"today"');
     await page.context().close();
   }
+
+  console.log('--- the day\'s milk, split by what it was ---');
+  page = await open_(b, [
+    ['2026-11-11T07:00:00+08:00','feed','expressed',80,'ml',''],
+    ['2026-11-11T10:00:00+08:00','feed','expressed',60,'ml',''],
+    ['2026-11-11T13:00:00+08:00','feed','formula',95,'ml',''],
+    ['2026-11-11T16:00:00+08:00','feed','breast',18,'min',''],
+    // the night before, logged across midnight
+    ['2026-11-10T21:30:00+08:00','sleep','start'],
+    ['2026-11-11T05:10:00+08:00','sleep','end'],
+    ['2026-11-10T09:00:00+08:00','feed','formula',90,'ml','']
+  ]);
+  const cm = await cards(page);
+  console.log('   cards:', JSON.stringify(cm));
+  t('her milk has a card of its own', cm['EBM'][0], '140');
+  t('and says it is what he drank', cm['EBM'][1], 'ml he drank');
+  t('formula has its own', cm['Formula'][0], '95');
+  t('the feeds card still carries the total', cm['Feeds'][1], '235 ml + 18 min');
+  t('and still counts the breastfeed as a feed', cm['Feeds'][0], '4');
+  t('no two cards share a name', await page.evaluate(()=>{
+     const n=[...document.querySelectorAll('#sum-today .lcard')].map(c=>c.querySelector('dt').textContent);
+     return n.length - new Set(n).size;}), 0);
+
+  console.log('--- the night across midnight lands on both days ---');
+  // It used to count as nothing on either, and mark both as having a missed entry.
+  t('today holds the part after midnight', cm['Slept'][0], '5h 10m');
+  t('as its longest stretch', cm['Slept'][1], 'longest 5h 10m');
+  t('and no gap is claimed, because nothing was missed',
+     (await page.textContent('#sum-gaps')||'').trim(), '');
+  t('yesterday holds the part before midnight',
+     await weekCell(page,'10 Nov','Slept'), '2h 30m');
+  t('with no asterisk on either day',
+     /\*/.test((await weekRow(page,'11 Nov')).join('')+(await weekRow(page,'10 Nov')).join('')), false);
+
+  console.log('--- and the seven-day table splits them too ---');
+  const h2 = await weekHead(page);
+  t('a column each, no combined ml', h2.join(','), 'Day,Feeds,EBM,Fml,Wet,Dirty,Slept');
+  t('today reads her milk then formula',
+     (await weekCell(page,'11 Nov','EBM'))+'/'+(await weekCell(page,'11 Nov','Fml')), '140/95');
+  t('a day with only formula shows a dash for hers',
+     (await weekCell(page,'10 Nov','EBM'))+'/'+(await weekCell(page,'10 Nov','Fml')), '—/90');
+  t('and the note says which is which',
+     /<b>EBM<\/b> is her milk, <b>Fml<\/b> formula/
+       .test(await page.evaluate(()=>document.getElementById('sum-weeknote').innerHTML)), true);
+  t('and that the night is split across the two days',
+     /counts the night across midnight/.test(await page.textContent('#sum-weeknote')), true);
+  await page.context().close();
+
+  console.log('--- a retired Bottle row is named, never folded into either ---');
+  page = await open_(b, [
+    ['2026-11-11T07:00:00+08:00','feed','expressed',80,'ml',''],
+    ['2026-11-11T10:00:00+08:00','feed','bottle',50,'ml','']
+  ]);
+  const cb = await cards(page);
+  t('it gets a card saying what is not known',
+     cb['Bottle, kind not recorded'][0], '50');
+  t('her milk is not quietly inflated by it', cb['EBM'][0], '80');
+  t('nor is formula', cb['Formula'][0], '0');
+  t('the table marks the day rather than hiding it',
+     /\?/.test(await weekCell(page,'11 Nov','Fml')), true);
+  t('and the note explains the mark',
+     /retired Bottle button/.test(await page.textContent('#sum-weeknote')), true);
+  await page.context().close();
 
   console.log('--- an undone feed takes its dose with it ---');
   page = await open_(b, [
