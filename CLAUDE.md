@@ -125,6 +125,24 @@ what it is, and lists decisions that look arbitrary and are not.
   phone, and then make it read `BioGaia` rather than `biogaia`. They also set the title
   of the `BioGaia in feeds` card. Do not remove them: the logic and browser tests both
   fail if you do, which is the point.
+- **A nappy is logged by how much came out, not by what was in it.** The buttons are
+  `nappy/none`, `nappy/small` and `nappy/big` — *No poop*, *Small poop*, *Big poop*. Wet /
+  Dirty / Both asked two questions at once and one of them had stopped being informative:
+  at this age every nappy is wet, so "wet" was news about nothing. `wet`, `dirty` and
+  `both` are **retired, not deleted** — still labelled, still counted as nappy changes,
+  still counted as poops where they had poop, still correctable. The free-text parser is
+  shared with the retired Telegram bot and still produces them, which is why the Nappies
+  page's free-text hint still reads `pee · poo · both`: it says what the parser can
+  actually do.
+- **Never give a poop a size nobody recorded.** `pooSize()` returns `''` for `dirty` and
+  `both`, and the screens say so: the card reads `1 not sized` and the table marks the day
+  with a `?`. A day whose poops were all logged before the buttons asked reads as the
+  count and the mark — `2?` — never `0/0?`, because a zero there asserts that somebody
+  looked and said "not small", which nobody did.
+- **One predicate for a poop, not four.** `isPoo()` covers both namings and serves the
+  home screen's *Last poop*, the day's cards, the week table and the lifetime count. The
+  wet/dirty test used to be spelled out by hand at all four, which is exactly how the bath
+  predicate came to be right in three places and wrong in one.
 - **Never retire a subtype out of `LABELS`.** The Bottle button is gone, because every
   bottle he drinks is either formula or expressed milk and the button only asked a
   question the other two answer. `feed/bottle` is still labelled, still described and
@@ -249,6 +267,11 @@ field would lose that pairing. It is a string, so its absent value is `""`, not 
 
 `type` is one of `sleep` `feed` `pump` `nappy` `hygiene` `measure` `vomit` `cry` `tummy`
 `med` `vax` `milestone` `note` `deleted`.
+
+A `nappy`'s subtype is **how much poop**: `none`, `small`, `big`. The retired `wet`,
+`dirty` and `both` are still in the archive and still produced by the shared free-text
+parser, so they stay labelled and counted; `dirty` and `both` are poops of unrecorded
+size and must never be given one.
 
 `raw` is kept forever. `value` is `null`, never `""`, when absent, and so are `dur_min`,
 `ml_l` and `ml_r`; `pump_dev` is a string and is `""`; on a pump session `value` is the total and is authoritative, with the

@@ -1,6 +1,6 @@
 # Baby Log
 
-Tap to log sleep, feeds, diapers and hygiene. A static web page that writes straight
+Tap to log sleep, feeds, nappies and hygiene. A static web page that writes straight
 into a private GitHub repo. No server, no app store, no third-party service.
 
 ```
@@ -37,7 +37,7 @@ just a static file, and an entry is in the repo within a second of the tap.
 | --- | --- |
 | **Sleep** | Asleep now · Awake now |
 | **Feed** | Breast (minutes, and which side) · Formula · EBM, each with **Simeticone** and **Vitamin D** · **Vomit** — then Mum's expressing, kept separate |
-| **Diapers** | Wet · Dirty · Both |
+| **Nappies** | No poop · Small poop · Big poop |
 | **Tummy time** | How long was it (minutes) · Just log it, when you did not time it |
 | **More** | Bath · Top and tail · Nails cut · Hair wash · Cord care · Cream · Weight · Length · Head · Temperature · Unsettled · Medicine · Vaccination · Milestone · Note |
 
@@ -54,6 +54,16 @@ bath is a fixed part of the evening. Both are still logged, still counted on the
 still in the record; what went is the readout, not the entry. The gain is that all four
 logging tiles now sit on the first screen of a small phone without scrolling, which is what
 the screen is for.
+
+**Nappies are counted by how much came out.** A **Nappies** card for the day's changes
+and a **Poops** card beside it, amber on a day with none, naming the sizes — *2 small · 1
+big*. The seven-day table has a **Nappy** column for changes and a **Poo** column reading
+small/big.
+
+Nappies logged before the buttons changed — under Wet, Dirty and Both — are untouched.
+They still count as changes, and the dirty ones still count as poops; they simply have no
+size, so the card says *not sized* and the table marks the day with a **?**. Nothing
+guesses a size that was never recorded.
 
 **The Summary tab splits the day's milk.** An **EBM** card and a **Formula** card, in
 millilitres he drank, and a column each on the seven-day table. They are kept apart because
@@ -193,7 +203,7 @@ strip at the top of the screen; it says when everything is saved.
 
 **Summary tab, top right: the teal chip marked "The whole story →".** That is the only way
 in — it is not a tab, because a sixth would crowd the five you use at 3am. It adds up every
-entry in the record — nappies and the wet/dirty split, litres of milk, hours
+entry in the record — nappies and how many had poop, litres of milk, hours
 asleep and the longest unbroken one, time at the breast, millilitres expressed, tummy time
 — and then the things worth reading out to somebody: nappies per day and one every so many
 hours, how many one-litre cartons the milk comes to, the biggest single feed, the busiest
@@ -239,8 +249,9 @@ A record added this way is indistinguishable from a live one in the data, except
 `msg_id` encodes when it was keyed in, so a transcribed entry can always be told from one
 logged at the time.
 
-The **Summary** tab gives time since the last feed, poop, wet nappy and bath, then
-today's totals, the last seven days, latest measurements, and **the log**.
+The **Log** tab carries the two "how long since" readouts — last feed and last poop —
+above the logging tiles. The **Summary** tab gives today's totals, the last seven days,
+latest measurements, and **the log** itself.
 
 The log is one continuous list, newest first, with a heading at each day boundary that
 stays in view while you read that day. Keep scrolling and earlier days load themselves. A

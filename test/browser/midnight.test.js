@@ -77,7 +77,7 @@ const decode = p => Buffer.from(repoFiles[p].content,'base64').toString('utf8').
   await A.page.click('#cat-back');
   await A.page.click('[data-go="nappy"]');
   await A.page.click('[data-off="60"]');
-  await A.page.evaluate(()=>{const x=[...document.querySelectorAll('#cat-body button')].find(e=>/^wet/i.test(e.textContent.trim()));x&&x.click();});
+  await A.page.click('[data-ev="nappy:none"]');
   await A.page.waitForTimeout(1500);
   const got2 = await A.page.evaluate(()=>{const r=entries.filter(x=>x.type==='nappy').pop();return {ts:r.ts, day:daySG(r.ms)};});
   console.log('   stored as      :', got2.ts);

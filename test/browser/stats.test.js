@@ -120,8 +120,10 @@ const card=(page,label)=>page.evaluate(l=>{
      await page.evaluate(()=>JSON.parse(localStorage.getItem('babylog.entries.v2'))
        .some(r=>r.msg_id==='his-f')), true);
   t('nappies, from both phones and every day', (await card(page,'Nappies'))[0], '6');
-  t('with the wet and dirty split, counting "both" as each',
-     (await card(page,'Nappies'))[1], '4 wet · 3 dirty');
+  // Wetness is not tracked any more. What the retired `wet`, `dirty` and `both` rows
+  // still answer is whether there was poop in them, and the lifetime card says only that.
+  t('with the poops among them, counting the retired "both" as one',
+     (await card(page,'Nappies'))[1], '3 with poop');
   t('milk drunk, his 75 ml included', (await card(page,'Milk drunk'))[1], '595 ml in 5 feeds');
   t('sleep, singular when there is one', (await card(page,'Asleep'))[1], '1 complete sleep');
   const odd = (await page.textContent('#stats-odd')).replace(/\s+/g,' ');
@@ -178,8 +180,7 @@ const card=(page,label)=>page.evaluate(l=>{
   await page.waitForTimeout(300);
   await page.click('#tab-log'); await page.waitForTimeout(300);
   await page.click('[data-go="nappy"]'); await page.waitForTimeout(300);
-  await page.evaluate(()=>{const x=[...document.querySelectorAll('#cat-body button')]
-    .find(e=>/^wet/i.test(e.textContent.trim())); x&&x.click();});
+  await page.click('[data-ev="nappy:none"]');
   await page.waitForTimeout(900);
   // 2 seeded + 3 of hers + 1 of his pulled from the repo + this one
   t('a nappy still logs in three taps', await page.evaluate(()=>

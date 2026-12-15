@@ -531,7 +531,7 @@ input[type="number"]::-webkit-inner-spin-button{-webkit-appearance:none;margin:0
         <b>Feed</b><span>Bottle, breast, formula</span><em id="tile-feed"></em>
       </button>
       <button class="tile t-nappy" data-go="nappy">
-        <b>Diapers</b><span>Wet, dirty, both</span><em id="tile-nappy"></em>
+        <b>Nappies</b><span>No poop, small, big</span><em id="tile-nappy"></em>
       </button>
       <button class="tile t-tummy" data-go="tummy">
         <b>Tummy time</b><span>Timed or not</span><em id="tile-tummy"></em>
@@ -1160,13 +1160,21 @@ var CATS = {
        Telegram bot reads the same file. */
     free: 'formula 90 · ebm 60 · bf 20 · bf left 20'
   },
+  /* The question a nappy answers changed. Wet / Dirty / Both asked two things at once,
+     and one of them stopped being informative: at this age every nappy is wet, so "wet"
+     carried no news. What is worth a tap is how much came out, so the three buttons are
+     now the three answers to one question. The old subtypes are not offered any more and
+     are still labelled, counted and correctable - a retired button is not a retired row. */
   nappy: {
-    title: 'Diapers', tone: 'tealb',
+    title: 'Nappies', tone: 'tealb',
     groups: [{ cols: 3, items: [
-      { t: 'nappy', s: 'wet',   label: 'Wet',   big: true },
-      { t: 'nappy', s: 'dirty', label: 'Dirty', big: true },
-      { t: 'nappy', s: 'both',  label: 'Both',  big: true }
+      { t: 'nappy', s: 'none',  label: 'No poop',    big: true },
+      { t: 'nappy', s: 'small', label: 'Small poop', big: true },
+      { t: 'nappy', s: 'big',   label: 'Big poop',   big: true }
     ] }],
+    /* The free-text parser is shared with the retired Telegram bot and still reads the
+       old words into the old subtypes. It has not been taught the sizes, so the hint says
+       only what it can actually do. */
     free: 'pee · poo · both'
   },
   tummy: {
@@ -1299,6 +1307,62 @@ function isBath(r) {
   return (r.type === 'hygiene' && r.subtype === 'bath') || r.type === 'bath';
 }
 
+/* The seven-day table's poop cell. A day whose poops were all logged before the buttons
+   asked for a size reads as the count and a `?`, not as `0/0?` - nobody said they were
+   small, and a zero there would say exactly that. */
+function pooCell(n) {
+  if (!n.poos) return '—';
+  var mark = n.unsized ? '<sup>?</sup>' : '';
+  if (!n.small && !n.big) return n.poos + mark;
+  return n.small + '/' + n.big + mark;
+}
+
+/* The sub-line under the day's Poops card: the sizes, and an honest word for any poop
+   logged before the buttons asked for one. Never "0 small", which would read as a fact
+   about a nappy nobody sized. */
+function pooWords(n) {
+  if (!n.poos) return 'none today';
+  var bits = [];
+  if (n.small) bits.push(n.small + ' small');
+  if (n.big) bits.push(n.big + ' big');
+  if (n.unsized) bits.push(n.unsized + ' not sized');
+  return bits.join(' · ');
+}
+
+/* A nappy that had poop in it, under either naming. `dirty` and `both` are the retired
+   buttons and the words the free-text parser still produces; `small` and `big` are what
+   the buttons offer now. One predicate because the home screen, the day's cards, the week
+   table and the lifetime count each need the same answer, and four hand-written copies of
+   it is how the bath predicate came to be wrong in one place and right in three. */
+function isPoo(r) {
+  return r.type === 'nappy' &&
+         (r.subtype === 'dirty' || r.subtype === 'both' ||
+          r.subtype === 'small' || r.subtype === 'big');
+}
+
+/* How big, where that was recorded. A poop logged under the old buttons has no size and
+   must not be given one: `''` means nobody said, and the screens say so rather than
+   guessing or quietly counting it as small. */
+function pooSize(r) {
+  return (r.subtype === 'small' || r.subtype === 'big') ? r.subtype : '';
+}
+
+/* A day's nappies: how many changes, how many had poop, and the sizes among those that
+   recorded one. `sized` is deliberately not the same as `poos` - the difference is the
+   poops from before the buttons changed, and it is shown rather than hidden. */
+function nappiesOf(rows) {
+  var out = { changes: 0, poos: 0, small: 0, big: 0, unsized: 0 };
+  rows.forEach(function (r) {
+    if (r.type !== 'nappy') return;
+    out.changes++;
+    if (!isPoo(r)) return;
+    out.poos++;
+    var sz = pooSize(r);
+    if (sz) out[sz]++; else out.unsized++;
+  });
+  return out;
+}
+
 function addsWords(v) {
   return String(v || '').split('+').filter(Boolean)
     .map(function (k) { return ADD_LABEL[k] || k; }).join(' + ');
@@ -1306,6 +1370,9 @@ function addsWords(v) {
 
 var LABELS = {
   'sleep/start': 'Went down', 'sleep/end': 'Woke up',
+  'nappy/none': 'No poop', 'nappy/small': 'Small poop', 'nappy/big': 'Big poop',
+  /* Retired buttons, live rows: everything logged before the change reads as it always
+     did, and `isPoo` below still counts it. */
   'nappy/wet': 'Wet nappy', 'nappy/dirty': 'Dirty nappy', 'nappy/both': 'Wet and dirty',
   'hygiene/bath': 'Bath', 'hygiene/wipe': 'Top and tail', 'hygiene/nails': 'Nails cut',
   'hygiene/hair': 'Hair wash', 'hygiene/cord': 'Cord care', 'hygiene/cream': 'Cream',
@@ -2149,7 +2216,7 @@ function renderLast() {
      still in the record - what went is the readout, not the entry. Fewer cards also means
      the logging tiles sit higher on a small phone, which is what the screen is for. */
   var feed  = lastOf(function (r) { return r.type === 'feed'; });
-  var poo   = lastOf(function (r) { return r.type === 'nappy' && (r.subtype === 'dirty' || r.subtype === 'both'); });
+  var poo   = lastOf(isPoo);
   var pump  = lastOf(function (r) { return r.type === 'pump'; });
 
   function card(lbl, r, extra, staleAfterH) {
@@ -2282,9 +2349,7 @@ function renderSummary() {
   var milk = milkOf(rows);
   var feeds = rows.filter(function (r) { return r.type === 'feed'; });
   var ml = milk.ml, bf = milk.min;
-  var nap = rows.filter(function (r) { return r.type === 'nappy'; });
-  var wet = nap.filter(function (r) { return r.subtype === 'wet' || r.subtype === 'both'; }).length;
-  var dirt = nap.filter(function (r) { return r.subtype === 'dirty' || r.subtype === 'both'; }).length;
+  var nap = nappiesOf(rows);
   /* Over the whole record, not just today's rows, so the night that runs through
      midnight is counted on both the days it covers rather than on neither. */
   var si = sleepOnDay(today, live());
@@ -2306,8 +2371,10 @@ function renderSummary() {
     /* Only on a day one of the retired Bottle rows turns up - milk of a kind nobody
        recorded. Named rather than quietly added to one of the two above. */
     (milk.other ? lcard('Bottle, kind not recorded', milk.other, 'ml he drank', true) : '') +
-    lcard('Wet', wet, 'nappies', false) +
-    lcard('Dirty', dirt, 'nappies', dirt === 0) +
+    lcard('Nappies', nap.changes, 'changed', false) +
+    /* Amber on a day with none. A day without a poop is the thing you want to notice;
+       a day without a wet nappy was not, which is why the card it replaces is gone. */
+    lcard('Poops', nap.poos, pooWords(nap), nap.poos === 0) +
     (cry ? lcard('Unsettled', cry, 'minutes', false) : '') +
     /* "she expressed", against the EBM card's "he drank" - the two numbers are different
        facts about the same milk and must never read as the same one. */
@@ -2356,7 +2423,7 @@ function renderSummary() {
     return milkOf(live().filter(function (r) { return daySG(r.ms) === d; })).other > 0;
   });
 
-  var head = '<tr><th>Day</th><th>Feeds</th><th>EBM</th><th>Fml</th><th>Wet</th><th>Dirty</th><th>Slept</th>' +
+  var head = '<tr><th>Day</th><th>Feeds</th><th>EBM</th><th>Fml</th><th>Nappy</th><th>Poo</th><th>Slept</th>' +
              addCols.map(function (k) { return '<th>' + (ADD_SHORT[k] || k) + '</th>'; }).join('') +
              '</tr>';
   var body = days.map(function (d) {
@@ -2367,7 +2434,7 @@ function renderSummary() {
              '" style="text-align:right;color:var(--ink-faint)">nothing logged</td></tr>';
     }
     var mk = milkOf(rr);
-    var nn = rr.filter(function (r) { return r.type === 'nappy'; });
+    var nn = nappiesOf(rr);
     /* The whole record again, not this day's rows: see sleepOnDay. */
     var s2 = sleepOnDay(d, live());
     return '<tr' + (d === today ? ' class="today"' : '') + '>' +
@@ -2375,8 +2442,9 @@ function renderSummary() {
       '<td>' + mk.feeds + '</td>' +
       '<td>' + (mk.ebm || '—') + '</td>' +
       '<td>' + (mk.formula || '—') + (mk.other ? '<sup>?</sup>' : '') + '</td>' +
-      '<td>' + nn.filter(function (r) { return r.subtype === 'wet' || r.subtype === 'both'; }).length + '</td>' +
-      '<td>' + nn.filter(function (r) { return r.subtype === 'dirty' || r.subtype === 'both'; }).length + '</td>' +
+      '<td>' + nn.changes + '</td>' +
+      /* Small and big, and a `?` for any poop logged before the buttons asked. */
+      '<td>' + pooCell(nn) + '</td>' +
       '<td>' + (s2.parts ? dur(s2.ms) : '—') + (s2.unpaired.length ? '*' : '') + '</td>' +
       addCols.map(function (k) {
         return '<td>' + (weekDoses[d][k] || '—') + '</td>';
@@ -2389,6 +2457,7 @@ function renderSummary() {
            return '<b>' + (ADD_SHORT[k] || k) + '</b> is ' + (ADD_WORD[k] || k);
          }).join(', ') + ', counted one to a feed. '
        : '') +
+    '<b>Poo</b> is small/big, counted from the nappies that recorded a size. ' +
     '<b>EBM</b> is her milk, <b>Fml</b> formula, in millilitres he drank — kept apart ' +
     'because one is what she managed to express and the other is what had to be made up. ' +
     'Breastfeeds carry minutes rather than millilitres and are in neither column. ' +
@@ -2442,7 +2511,7 @@ function statsOf() {
   var rows = live().slice().sort(function (a, b) { return a.ms - b.ms; });
   var out = {
     rows: rows.length, days: {},
-    nappies: 0, wet: 0, dirty: 0,
+    nappies: 0, dirty: 0, small: 0, big: 0, unsized: 0,
     ml: 0, feeds: 0, breastMin: 0, biggest: null,
     pumpMl: 0, pumps: 0,
     tummyMin: 0, tummies: 0, baths: 0, vomits: 0, cryMin: 0,
@@ -2465,8 +2534,11 @@ function statsOf() {
 
     if (r.type === 'nappy') {
       out.nappies++;
-      if (r.subtype === 'wet' || r.subtype === 'both') out.wet++;
-      if (r.subtype === 'dirty' || r.subtype === 'both') out.dirty++;
+      if (isPoo(r)) {
+        out.dirty++;
+        var sz = pooSize(r);
+        if (sz) out[sz]++; else out.unsized++;
+      }
     } else if (r.type === 'feed') {
       out.feeds++;
       if (r.unit === 'ml' && r.value) {
@@ -2537,7 +2609,7 @@ function renderStats() {
   var litres = Math.round(s.ml / 100) / 10;
   var sleepH = Math.round(s.sleepMs / 3600000);
   $('stats-big').innerHTML =
-    lcard('Nappies', grp(s.nappies), s.wet + ' wet · ' + s.dirty + ' dirty', false) +
+    lcard('Nappies', grp(s.nappies), s.dirty + ' with poop', false) +
     lcard('Milk drunk', litres ? litres + ' L' : '—',
           grp(Math.round(s.ml)) + ' ml in ' + plural(s.feeds, 'feed'), false) +
     lcard('Asleep', sleepH ? sleepH + ' h' : '—',

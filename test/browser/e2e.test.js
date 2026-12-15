@@ -132,7 +132,7 @@ const t = (n, got, want) => { const ok = String(got)===String(want); if(!ok) fai
   const before = calls.length;
   await page.click('#cat-back');
   await page.click('[data-go="nappy"]');
-  await page.evaluate(()=>{ const b=[...document.querySelectorAll('#cat-body button')].find(x=>/wet/i.test(x.textContent)); b && b.click(); });
+  await page.click('[data-ev="nappy:none"]');
   await page.waitForTimeout(1200);
   const after = calls.slice(before);
   t('409 triggered a sha re-read', after.some(c=>c.method==='GET' && /simon-phone\.jsonl/.test(c.url)), true);
@@ -200,13 +200,13 @@ const t = (n, got, want) => { const ok = String(got)===String(want); if(!ok) fai
   staleOnce = true;                       // force the 409 path, as a real race would
   await page.click('#tab-log');
   await page.click('[data-go="nappy"]');
-  await page.evaluate(()=>{ const b=[...document.querySelectorAll('#cat-body button')].find(x=>/wet/i.test(x.textContent)); b && b.click(); });
+  await page.click('[data-ev="nappy:none"]');
   await page.waitForTimeout(1500);
   const finalPut = calls.filter(c=>c.method==='PUT').pop();
   const finalRows = Buffer.from(JSON.parse(finalPut.body).content,'base64').toString('utf8').trim().split('\n').map(JSON.parse);
   t("the other phone's row survived the overwrite",
      finalRows.some(r=>r.msg_id==='other-phone-same-name-1'), true);
-  t('our own new entry is there too', finalRows.some(r=>r.type==='nappy'&&r.subtype==='wet'), true);
+  t('our own new entry is there too', finalRows.some(r=>r.type==='nappy'&&r.subtype==='none'), true);
   t('nothing was duplicated', finalRows.length, new Set(finalRows.map(r=>r.msg_id)).size);
   await page.click('#tab-set'); await page.waitForTimeout(200);
   const diag2 = (await page.textContent('#diag'))||'';
@@ -216,7 +216,7 @@ const t = (n, got, want) => { const ok = String(got)===String(want); if(!ok) fai
   await page.click('#tab-log');
   await page.evaluate(()=>{ const b=document.querySelector('#cat-back'); b && b.click(); });
   await page.click('[data-go="nappy"]');
-  await page.evaluate(()=>{ const b=[...document.querySelectorAll('#cat-body button')].find(x=>/^wet/i.test(x.textContent.trim())); b && b.click(); });
+  await page.click('[data-ev="nappy:none"]');
   await page.waitForTimeout(350);
   t('a toast appears after logging', await page.isVisible('#toast'), true);
   t('and it offers an Undo', await page.isVisible('#toast-act'), true);

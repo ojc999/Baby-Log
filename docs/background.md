@@ -976,6 +976,56 @@ read **53h ago** for a feed logged ninety minutes earlier, in alarm amber. Nothi
 app can produce that today; if a future write path appends without sorting, this is where it
 will show up, and it will look like a data problem rather than an ordering one.
 
+## 7n. A nappy is logged by how much came out
+
+Wet / Dirty / Both asked two questions in one tap — was it wet, was it dirty — and one of
+them had quietly stopped being worth asking. At this age every nappy is wet. "Wet" was
+news about nothing, and *Both* existed only to let you answer two questions at once when
+the answer to one of them was always yes.
+
+The three buttons are now the three answers to one question: **No poop**, **Small poop**,
+**Big poop** — `nappy/none`, `nappy/small`, `nappy/big`. It is the same number of taps and
+it carries information that changes day to day.
+
+**The old subtypes are retired, not deleted.** `wet`, `dirty` and `both` are still in the
+archive, still labelled, still correctable, and still counted — as nappy changes, and as
+poops where they had poop. The same rule that kept `feed/bottle` readable after its button
+went. They also still arrive: the free-text parser is shared with the retired Telegram bot
+and produces exactly those three words, which is why the Nappies page's free-text hint
+still reads `pee · poo · both`. The hint says what the parser can do, not what the buttons
+offer, because a hint that promised `small poop` would be promising something that does
+not work.
+
+**A retired poop has no size, and is not given one.** `pooSize()` returns `''` for `dirty`
+and `both`. The day's card says `1 not sized` beside `2 small · 1 big`; the week table
+marks the day with a `?`. A day whose poops were *all* logged before the buttons asked
+reads as the count and the mark — `2?` — rather than `0/0?`. The difference matters: a
+zero in the small column asserts that somebody looked and said "not small", and nobody
+did. This is the same rule as the notes reader's `time not recorded`, applied to a field
+that did not exist when the row was written.
+
+**Four hand-written copies became one predicate.** The wet/dirty test was spelled out
+separately in the home screen's *Last poop*, the day's cards, the week table and the
+lifetime count. That is exactly the shape that left the bath test right in three places
+and wrong in one. `isPoo()` is now the single answer, and `nappiesOf()` the single counter
+for a set of rows — the same arrangement as `dosesIn()` and `milkOf()`.
+
+**The screens changed with it.** *Wet* and *Dirty* cards became **Nappies** (changes) and
+**Poops** (how many, and what sizes). The Poops card goes amber on a day with none,
+because a day without a poop is a thing to notice; the *Wet* card it replaces never needed
+that, which is part of why it is gone. The seven-day table's two columns became **Nappy**
+and **Poo**, keeping the column count at nine — the table still fits a 375, 390, 393 or
+430 point phone, measured, with 360 and 320 scrolling as before.
+
+The lifetime card on the whole-story screen lost its `4 wet · 3 dirty` sub-line and reads
+`3 with poop`. There is no lifetime wet figure any more, because there is nothing left
+that records wetness.
+
+**What the tests tap.** Eight browser tests logged a nappy by finding a button whose text
+matched `/^wet/i`. None of them is about wetness — they are about sync, midnight, 409
+retries and tap counts — and all eight broke the moment the button was renamed. They now
+click `[data-ev="nappy:none"]`, which says what it means and survives the next rename.
+
 ## 8. Privacy
 
 - **Public repo: the app only.** No data, ever.

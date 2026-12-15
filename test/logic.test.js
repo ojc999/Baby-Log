@@ -5,7 +5,7 @@ const m = html.match(/<script>([\s\S]*)<\/script>/);
 if (!m) { console.error('No <script> block found in index.html'); process.exit(1); }
 const src = m[1];
 // expose internals for testing
-eval(src + '\n;global.__api = {parseMessage, add, undo, entries:()=>entries, setEntries:v=>{entries=v}, dirty:()=>dirty, jsonlFor, mergeForeign, sleepIntervals, daySG, isoSG, hhmm, dur, describe, label, stamp, cfg, setAbs:v=>{absTime=v}, setOff:v=>{offsetMin=v}, CATS, SHEETS, CAT_OF, LABELS, numOrNull, pumpOf, pumpStats, parsePumpNotes, splitTop_, readSession_, dayFromDM_, statsOf, addsJoin, addsSplit, addsWords, takesAdds, ADDS, ADD_DAILY, ADD_SHORT, ADD_WORD, ADD_LABEL, dosesIn, isBath, lastOf, sleepOnDay, milkOf, sgMidnight};');
+eval(src + '\n;global.__api = {parseMessage, add, undo, entries:()=>entries, setEntries:v=>{entries=v}, dirty:()=>dirty, jsonlFor, mergeForeign, sleepIntervals, daySG, isoSG, hhmm, dur, describe, label, stamp, cfg, setAbs:v=>{absTime=v}, setOff:v=>{offsetMin=v}, CATS, SHEETS, CAT_OF, LABELS, numOrNull, pumpOf, pumpStats, parsePumpNotes, splitTop_, readSession_, dayFromDM_, statsOf, addsJoin, addsSplit, addsWords, takesAdds, ADDS, ADD_DAILY, ADD_SHORT, ADD_WORD, ADD_LABEL, dosesIn, isBath, lastOf, sleepOnDay, milkOf, sgMidnight, isPoo, pooSize, nappiesOf, pooWords, pooCell};');
 const A = global.__api;
 let fail = 0;
 const t = (n, got, want) => { const ok = String(got) === String(want); if (!ok) fail++;
@@ -512,6 +512,67 @@ t('expressing is not a feed', A.milkOf([{type:'pump',unit:'ml',value:90}]).ml, 0
 t('nothing logged is zero, not undefined', JSON.stringify(A.milkOf([])),
   JSON.stringify({ebm:0,formula:0,other:0,ml:0,min:0,feeds:0}));
 
+console.log('\n--- nappies, now asked by how much came out ---');
+// Wet / Dirty / Both asked two questions at once and one of them had stopped being
+// informative: at this age every nappy is wet. The three buttons are now the three
+// answers to one question. The old subtypes are retired, not deleted - they are still
+// labelled, still counted as poops, and never given a size nobody recorded.
+t('a small poop is a poop', A.isPoo({type:'nappy',subtype:'small'}), true);
+t('so is a big one', A.isPoo({type:'nappy',subtype:'big'}), true);
+t('and so is a retired dirty', A.isPoo({type:'nappy',subtype:'dirty'}), true);
+t('and a retired both', A.isPoo({type:'nappy',subtype:'both'}), true);
+t('a no-poop nappy is not', A.isPoo({type:'nappy',subtype:'none'}), false);
+t('nor is a retired wet one', A.isPoo({type:'nappy',subtype:'wet'}), false);
+t('nor is something that is not a nappy', A.isPoo({type:'feed',subtype:'big'}), false);
+
+t('the new buttons carry a size', A.pooSize({subtype:'small'}) + A.pooSize({subtype:'big'}),
+  'smallbig');
+// The one that matters: a poop logged before the buttons asked must not be given a size.
+t('a retired poop has none, rather than a guessed one', A.pooSize({subtype:'dirty'}), '');
+t('and neither does a both', A.pooSize({subtype:'both'}), '');
+
+const nap = A.nappiesOf([
+  {type:'nappy',subtype:'none'},
+  {type:'nappy',subtype:'small'},
+  {type:'nappy',subtype:'small'},
+  {type:'nappy',subtype:'big'},
+  {type:'nappy',subtype:'dirty'},          // retired, poop of unrecorded size
+  {type:'nappy',subtype:'wet'},            // retired, no poop
+  {type:'feed', subtype:'formula'}
+]);
+t('every nappy is a change', nap.changes, 6);
+t('poops count under either naming', nap.poos, 4);
+t('sizes only where one was recorded', nap.small + '/' + nap.big, '2/1');
+t('and the rest are named unsized, not folded into small', nap.unsized, 1);
+t('sized and unsized still make the poops', nap.small + nap.big + nap.unsized, nap.poos);
+t('a day with nothing is all zeroes', JSON.stringify(A.nappiesOf([])),
+  JSON.stringify({changes:0,poos:0,small:0,big:0,unsized:0}));
+
+// What those numbers read as on screen.
+t('the card names the sizes', A.pooWords(nap), '2 small · 1 big · 1 not sized');
+t('a day with no poop says so', A.pooWords(A.nappiesOf([{type:'nappy',subtype:'none'}])),
+  'none today');
+t('and never reads "0 small"',
+  A.pooWords(A.nappiesOf([{type:'nappy',subtype:'big'}])), '1 big');
+t('the table cell is small over big', A.pooCell(nap), '2/1<sup>?</sup>');
+t('a day of poops that nobody sized is a count and a mark, not 0/0',
+  A.pooCell(A.nappiesOf([{type:'nappy',subtype:'dirty'},{type:'nappy',subtype:'both'}])),
+  '2<sup>?</sup>');
+t('a day with none is a dash', A.pooCell(A.nappiesOf([])), '—');
+t('and a fully sized day carries no mark',
+  A.pooCell(A.nappiesOf([{type:'nappy',subtype:'small'}])), '1/0');
+
+t('the retired subtypes still read as what they were',
+  A.label({type:'nappy',subtype:'both'}), 'Wet and dirty');
+t('and the new ones say how much', A.label({type:'nappy',subtype:'big'}), 'Big poop');
+t('no poop is a nappy change, named', A.label({type:'nappy',subtype:'none'}), 'No poop');
+// The three buttons the page offers, and nothing else, must each have a label - the rule
+// that keeps a screen from showing a bare subtype key.
+const napBtns = A.CATS.nappy.groups[0].items.map(i => i.s);
+t('the page offers exactly the three sizes', napBtns.join(','), 'none,small,big');
+t('and every one of them has a label',
+  napBtns.filter(k => !A.LABELS['nappy/' + k]).join(',') || 'all labelled', 'all labelled');
+
 console.log('\n--- one predicate for a bath, written two ways over the years ---');
 // Written for the BioGaia reminder, then shared with the home screen's "Last bath" card.
 // Both are gone, so the lifetime count is the only caller left - but a bath counted by
@@ -536,7 +597,8 @@ A.add('nappy','wet',null,'','','wet', Date.parse('2026-11-02T10:00:00+08:00'));
 A.add('hygiene','bath',null,'','','bath', Date.parse('2026-11-02T19:00:00+08:00'));
 t('a wet nappy is still a logged row', A.entries().length, 2);
 t('still labelled', A.label({type:'nappy',subtype:'wet'}), 'Wet nappy');
-t('and still counted over the record', A.statsOf().wet + '/' + A.statsOf().baths, '1/1');
+t('and still counted over the record',
+  A.statsOf().nappies + '/' + A.statsOf().baths, '1/1');
 
 console.log('\n--- the bottle button is gone, the rows are not ---');
 t('no Bottle picker', !!A.SHEETS.bottle, false);
@@ -571,8 +633,11 @@ A.add('sleep','end',  null,'','','s', D(11) + 82800000);
 A.add('sleep','start',null,'','','s', D(13) + 72000000);
 const S = A.statsOf();
 t('every nappy counted', S.nappies, 3);
-t('"both" counts as wet', S.wet, 2);
-t('and as dirty', S.dirty, 2);
+// Wetness is not tracked any more, so there is no lifetime wet figure to keep. What the
+// old `wet` and `both` rows still carry is whether there was poop in them, and that is
+// counted exactly as before.
+t('"both" still counts as a poop', S.dirty, 2);
+t('and no lifetime wet total survives it', 'wet' in S, false);
 t('milk drunk is the millilitre feeds', S.ml, 150);
 t('expressing is not added to it', S.ml === 150, true);
 t('expressing has its own total', S.pumpMl, 80);

@@ -113,7 +113,7 @@ const pull = async P => { await P.page.evaluate(()=>{lastPullMs=0;}); await P.pa
     return ('0' + Math.floor(m / 60)).slice(-2) + ':' + ('0' + (m % 60)).slice(-2);
   });
   await DES.page.click('[data-go="nappy"]');
-  await DES.page.evaluate(()=>{const x=[...document.querySelectorAll('#cat-body button')].find(e=>/^wet/i.test(e.textContent.trim()));x&&x.click();});
+  await DES.page.click('[data-ev="nappy:none"]');
   await DES.page.waitForTimeout(1200);
   const herId2 = await DES.page.evaluate(()=>entries.filter(r=>r.type==='nappy').pop().msg_id);
   await pull(SIM);

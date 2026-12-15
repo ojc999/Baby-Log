@@ -111,7 +111,7 @@ const t=(n,got,want)=>{const ok=String(got)===String(want);if(!ok)fail++;
   t('and it says why', /cannot have happened yet/.test((await page.textContent('#toast-txt'))||''), true);
 
   console.log('--- a day with nothing at all can still be written to ---');
-  await page.selectOption('#bk-kind','nappy/wet'); await page.waitForTimeout(150);
+  await page.selectOption('#bk-kind','nappy/none'); await page.waitForTimeout(150);
   await page.fill('#bk-date','2026-10-09');          // no folder for this day
   await page.fill('#bk-time','11:00');
   await page.click('#bk-add'); await page.waitForTimeout(1500);

@@ -116,7 +116,7 @@ async function phone(b){
   await H.click('#tab-log');
   await H.evaluate(()=>{const b=document.querySelector('#cat-back');b&&b.click();});
   await H.click('[data-go="nappy"]');
-  await H.evaluate(()=>{const x=[...document.querySelectorAll('#cat-body button')].find(e=>/^wet/i.test(e.textContent.trim()));x&&x.click();});
+  await H.click('[data-ev="nappy:none"]');
   await H.waitForTimeout(1200);
   console.log('   waiting for her phone to notice, untouched…');
   let sawAt=null;

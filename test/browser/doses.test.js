@@ -95,7 +95,7 @@ async function open_(b, rows, width) {
 
   console.log('--- and the days behind it ---');
   const head = await weekHead(page);
-  t('the week table gains a column', head.join(','), 'Day,Feeds,EBM,Fml,Wet,Dirty,Slept,Sim');
+  t('the week table gains a column', head.join(','), 'Day,Feeds,EBM,Fml,Nappy,Poo,Slept,Sim');
   t('today reads three', (await weekRow(page,'11 Nov')).pop(), '3');
   t('yesterday one', (await weekRow(page,'10 Nov')).pop(), '1');
   t('a day with feeds but no doses reads as a dash', (await weekRow(page,'9 Nov')).pop(), '—');
@@ -118,7 +118,7 @@ async function open_(b, rows, width) {
   const c2 = await cards(page);
   t('no card for something that was not given', c2['Simeticone'][0], '(no such card)');
   t('and no column either',
-     (await weekHead(page)).join(','), 'Day,Feeds,EBM,Fml,Wet,Dirty,Slept');
+     (await weekHead(page)).join(','), 'Day,Feeds,EBM,Fml,Nappy,Poo,Slept');
   t('the empty-day span narrows to match', await page.evaluate(()=>{
      for(const tr of document.querySelectorAll('#sum-week tr'))
        if(/nothing logged/.test(tr.textContent)) return tr.cells[1].getAttribute('colspan');
@@ -153,7 +153,7 @@ async function open_(b, rows, width) {
      const n=[...document.querySelectorAll('#sum-today .lcard')].map(c=>c.querySelector('dt').textContent);
      return n.length - new Set(n).size;}), 0);
   t('the table carries a column for each, in picker order',
-     (await weekHead(page)).join(','), 'Day,Feeds,EBM,Fml,Wet,Dirty,Slept,Sim,VitD');
+     (await weekHead(page)).join(','), 'Day,Feeds,EBM,Fml,Nappy,Poo,Slept,Sim,VitD');
   t('today reads two simeticone and one vitamin D',
      (await weekRow(page,'11 Nov')).slice(-2).join('/'), '2/1');
   t('yesterday the other way round', (await weekRow(page,'10 Nov')).slice(-2).join('/'), '—/1');
@@ -193,8 +193,9 @@ async function open_(b, rows, width) {
                  'feed','expressed',95,'ml','simeticone' + (i ? '' : '+vitd')]);
     widest.push(['2026-11-11T1' + (i % 10) + ':' + (10 + i) + ':00+08:00',
                  'feed','formula',95,'ml','']);
-    widest.push(['2026-11-11T0' + (i % 10) + ':' + (20 + i) + ':00+08:00','nappy','both']);
-    widest.push(['2026-11-11T1' + (i % 10) + ':' + (40 + i) + ':00+08:00','nappy','wet']);
+    widest.push(['2026-11-11T0' + (i % 10) + ':' + (20 + i) + ':00+08:00','nappy',
+                 i < 3 ? 'small' : 'big']);
+    widest.push(['2026-11-11T1' + (i % 10) + ':' + (40 + i) + ':00+08:00','nappy','none']);
   }
   // 375 is an iPhone SE, 390 a 13/14, 393 a 15/16, 430 a Pro Max. A 360pt phone (the
   // discontinued 12/13 mini) and the 320pt first-generation SE scroll the table instead:
@@ -255,7 +256,7 @@ async function open_(b, rows, width) {
 
   console.log('--- and the seven-day table splits them too ---');
   const h2 = await weekHead(page);
-  t('a column each, no combined ml', h2.join(','), 'Day,Feeds,EBM,Fml,Wet,Dirty,Slept');
+  t('a column each, no combined ml', h2.join(','), 'Day,Feeds,EBM,Fml,Nappy,Poo,Slept');
   t('today reads her milk then formula',
      (await weekCell(page,'11 Nov','EBM'))+'/'+(await weekCell(page,'11 Nov','Fml')), '140/95');
   t('a day with only formula shows a dash for hers',
@@ -281,6 +282,64 @@ async function open_(b, rows, width) {
      /\?/.test(await weekCell(page,'11 Nov','Fml')), true);
   t('and the note explains the mark',
      /retired Bottle button/.test(await page.textContent('#sum-weeknote')), true);
+  await page.context().close();
+
+  console.log('--- nappies, asked by how much came out ---');
+  page = await open_(b, [
+    ['2026-11-11T07:00:00+08:00','nappy','none'],
+    ['2026-11-11T09:00:00+08:00','nappy','small'],
+    ['2026-11-11T12:00:00+08:00','nappy','small'],
+    ['2026-11-11T15:00:00+08:00','nappy','big'],
+    // one from before the buttons changed: a poop whose size nobody recorded
+    ['2026-11-11T17:00:00+08:00','nappy','dirty'],
+    ['2026-11-10T09:00:00+08:00','nappy','none'],
+    ['2026-11-10T11:00:00+08:00','nappy','big']
+  ]);
+  const cn = await cards(page);
+  console.log('   cards:', JSON.stringify(cn));
+  t('every change is counted', cn['Nappies'][0], '5');
+  t('poops among them, under either naming', cn['Poops'][0], '4');
+  t('and the sizes are named, with the unsized one said to be unsized',
+     cn['Poops'][1], '2 small · 1 big · 1 not sized');
+  t('no Wet card survives the change', cn['Wet'][0], '(no such card)');
+  t('nor a Dirty one', cn['Dirty'][0], '(no such card)');
+  t('no two cards share a name', await page.evaluate(()=>{
+     const n=[...document.querySelectorAll('#sum-today .lcard')].map(c=>c.querySelector('dt').textContent);
+     return n.length - new Set(n).size;}), 0);
+
+  t('the table counts the changes', await weekCell(page,'11 Nov','Nappy'), '5');
+  t('and reads small over big, marked where a size is missing',
+     await weekCell(page,'11 Nov','Poo'), '2/1?');
+  t('a fully sized day carries no mark', await weekCell(page,'10 Nov','Poo'), '0/1');
+  t('and the note says what the column is',
+     /<b>Poo<\/b> is small\/big/
+       .test(await page.evaluate(()=>document.getElementById('sum-weeknote').innerHTML)), true);
+
+  console.log('--- a day of poops nobody sized reads as a count, not as 0/0 ---');
+  await page.context().close();
+  page = await open_(b, [
+    ['2026-11-11T09:00:00+08:00','nappy','dirty'],
+    ['2026-11-11T14:00:00+08:00','nappy','both'],
+    ['2026-11-11T18:00:00+08:00','nappy','wet']
+  ]);
+  const co = await cards(page);
+  t('the retired rows still count as changes', co['Nappies'][0], '3');
+  t('and as poops', co['Poops'][0], '2');
+  t('without being given a size', co['Poops'][1], '2 not sized');
+  t('the table says the count and marks it', await weekCell(page,'11 Nov','Poo'), '2?');
+
+  console.log('--- the buttons the page offers ---');
+  await page.click('#tab-log'); await page.waitForTimeout(300);
+  await page.click('[data-go="nappy"]'); await page.waitForTimeout(400);
+  const napBtns = await page.evaluate(()=>
+    [...document.querySelectorAll('#cat-body [data-ev]')].map(e=>e.dataset.ev+'='+e.textContent.trim()));
+  console.log('   buttons:', JSON.stringify(napBtns));
+  t('three, by how much came out',
+     napBtns.join(' | '), 'nappy:none=No poop | nappy:small=Small poop | nappy:big=Big poop');
+  await page.click('[data-ev="nappy:big"]'); await page.waitForTimeout(600);
+  t('tapping one logs it under its own subtype', await page.evaluate(()=>
+     entries.filter(r=>r.type==='nappy'&&r.subtype==='big').length), 1);
+  t('and the toast names it', /Big poop/.test(await page.textContent('#toast-txt')||''), true);
   await page.context().close();
 
   console.log('--- an undone feed takes its dose with it ---');
@@ -359,11 +418,12 @@ async function open_(b, rows, width) {
      home.join(','), 'Last feed,Last poop');
   t('and the wet nappy is still logged', await page.evaluate(()=>
      entries.filter(r=>r.type==='nappy'&&r.subtype==='wet').length), 1);
+  // `wet` is a retired button. The row is still a nappy change and still counted as one.
   t('and still counted on the Summary', await page.evaluate(()=>{
      render();
      for(const c of document.querySelectorAll('#sum-today .lcard'))
-       if(c.querySelector('dt').textContent==='Wet') return c.querySelector('dd').textContent;
-     return 'no card';}).then(s=>s.replace('nappies','')), '1');
+       if(c.querySelector('dt').textContent==='Nappies') return c.querySelector('dd').textContent;
+     return 'no card';}).then(s=>s.replace('changed','')), '1');
 
   console.log('--- the whole story counts them over the record ---');
   await page.click('#tab-sum'); await page.waitForTimeout(400);   // #go-stats lives here
