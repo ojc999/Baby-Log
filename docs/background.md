@@ -939,7 +939,7 @@ litre of each in a day, so the test was demanding a width no real day could ever
 It now seeds three-figure volumes on both columns, a dozen feeds and nappies, and a night
 in double-figure hours: the widest a day can actually be.
 
-## 7m. Two readouts taken off the home screen
+## 7m. What the home screen's cards answer
 
 *Last wet* and *Last bath* are gone from the home screen. Neither earned a card.
 
@@ -1025,6 +1025,28 @@ that records wetness.
 matched `/^wet/i`. None of them is about wetness — they are about sync, midnight, 409
 retries and tap counts — and all eight broke the moment the button was renamed. They now
 click `[data-ev="nappy:none"]`, which says what it means and survives the next rename.
+
+### Last nappy came back, and it is not the card that left
+
+*Last wet* was removed because every nappy was wet, so "2h ago" was the same answer every
+time you looked. That stopped being true the moment nappies were logged by how much came
+out: `Last poop` now moves only when there was poop in one, and nothing on the screen
+answered *when was he last changed at all*.
+
+The gap showed up from outside. A Home Assistant sensor polling the same archive reads the
+last nappy of any kind; the app read only the poops. Same label, same data, two numbers.
+Adding the card closes that, and the two surfaces now share one definition.
+
+They are genuinely two questions — *should I change him* and *when did he last go* — so
+they get two cards rather than one clever one. Each sub-line names what the nappy was
+(*No poop · 11:40* beside *big · 09:00*), so a reader who notices the times differ can see
+why without being told. `Last nappy` goes amber after six hours: six hours without a change
+is worth a second look, and if he was changed and nobody logged it, that is worth noticing
+too. `Last poop` keeps its thirty.
+
+A poop logged under the retired buttons has no size, and the card says `size not recorded`
+rather than defaulting to one — the same rule the Summary card and the week table follow.
+Reverting that fallback to "small" fails a browser assertion, which is the point of it.
 
 ## 8. Privacy
 

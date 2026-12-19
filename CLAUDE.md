@@ -97,13 +97,19 @@ what it is, and lists decisions that look arbitrary and are not.
   page read `Simeticone and BioGaia are logged on the feed they went into` for a whole
   change after BioGaia moved to a button of its own. No test saw it; a screenshot did.
   `doses.test.js` now checks that hint against `ADDS` itself.
-- **The home screen carries two readouts, not four.** *Last feed* and *Last poop* only.
-  *Last wet* and *Last bath* were taken off: a wet nappy gives the same answer every time
-  you look, and a bath is a fixed part of the evening, so neither answered a question you
-  could not already answer. The rows are untouched — still logged, still counted on the
-  Summary, still in the archive. A readout is not an entry. Keep the grid short: four cards
-  pushed the logging tiles off the first screen of a small phone, and a screen you must
-  scroll before logging loses entries at 3am.
+- **The home screen's cards are *Last feed*, *Last nappy* and *Last poop*** (plus *Mum
+  last expressed* on a day she did). *Last bath* was taken off — it is a fixed part of
+  the evening, so you know whether it happened — and so was the old *Last wet*, back when
+  every nappy was logged as wet and "2h ago" was the same answer every time you looked.
+  The rows are untouched; a readout is not an entry.
+  **`Last nappy` is not that card come back.** Since nappies are logged by how much came
+  out, `Last poop` moves only when there was poop in one, so nothing answered "when was
+  he last changed at all" — and the Home Assistant widget, which reads any nappy,
+  disagreed with the app, which read only poops. They are two questions with one
+  definition each, and each card names in its sub-line what the nappy was, so a reader
+  can see why the two times differ.
+  Still keep the grid short. Six cards pushed the logging tiles off the first screen of a
+  small phone, and a screen you must scroll before logging loses entries at 3am.
 - **`lastOf()` trusts `entries` to be in time order.** It returns the last matching row in
   the array, not the greatest `ms`. Every write path — `add`, undo, `absorbOwn`,
   `mergeForeign` — sorts before saving, so this holds; nothing checks it at the point of

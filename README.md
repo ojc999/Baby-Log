@@ -47,13 +47,15 @@ Four tiles for the things that happen many times a day, and **More** for everyth
 The split is frequency, not importance: anything in More is two taps rather than one, which
 is the right trade for something done once a day or once a week.
 
-**The home screen carries two readouts, not four.** *Last feed* and *Last poop* — the two
-questions you cannot answer by guessing. *Last wet* and *Last bath* used to sit beside them
-and were taken off: a wet nappy gives roughly the same answer every time you look, and a
-bath is a fixed part of the evening. Both are still logged, still counted on the Summary and
-still in the record; what went is the readout, not the entry. The gain is that all four
-logging tiles now sit on the first screen of a small phone without scrolling, which is what
-the screen is for.
+**The home screen carries three readouts.** *Last feed*, *Last nappy* — any change, whatever
+was in it — and *Last poop*, which moves only when there was poop. They answer different
+questions and will often show different times, so each names in its smaller line what the
+nappy was: *No poop · 11:40* against *big · 09:00*.
+
+*Last bath* used to sit there too and was taken off, along with the old *Last wet*: a bath
+is a fixed part of the evening, and back when every nappy was logged as wet, "2h ago" was
+the same answer every time you looked. Both are still logged, still counted on the Summary
+and still in the record; what went is the readout, not the entry.
 
 **Nappies are counted by how much came out.** A **Nappies** card for the day's changes
 and a **Poops** card beside it, amber on a day with none, naming the sizes — *2 small · 1

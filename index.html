@@ -2209,13 +2209,18 @@ function lcard(label, main, sub, stale) {
 
 /* The "how long since" cards. This is the bit you read at 3am. */
 function renderLast() {
-  /* Last wet and Last bath were here and are not any more. Neither answered a question
-     worth a card: a wet nappy happens every couple of hours, so "2h ago" is the same
-     answer every time you look, and a bath is a fixed part of the evening rather than
-     something you lose track of. Both are still logged, still counted on the Summary and
-     still in the record - what went is the readout, not the entry. Fewer cards also means
-     the logging tiles sit higher on a small phone, which is what the screen is for. */
+  /* Last bath is not here any more - it is a fixed part of the evening, so you know
+     whether it has happened. Last wet went too, back when every nappy was logged as wet
+     and "2h ago" was the same answer every time you looked.
+
+     `Last nappy` is not that card come back. Since nappies are logged by how much came
+     out, `Last poop` only moves when there was poop in one, so nothing on this screen
+     answered "when was he last changed at all" - and the Home Assistant widget, which
+     reads any nappy, disagreed with the app, which read only the poops. Two cards, two
+     questions, one definition each, and both surfaces now agree. Each says in its
+     sub-line what the nappy was, so a reader can see why the two times differ. */
   var feed  = lastOf(function (r) { return r.type === 'feed'; });
+  var nappy = lastOf(function (r) { return r.type === 'nappy'; });
   var poo   = lastOf(isPoo);
   var pump  = lastOf(function (r) { return r.type === 'pump'; });
 
@@ -2235,7 +2240,12 @@ function renderLast() {
       return (r.value !== null ? r.value + (r.unit === 'min' ? ' min' : ' ml') : label(r)) +
              (nxt ? ' · next ' + nxt : '');
     }, 4) +
-    card('Last poop', poo, null, 30) +
+    /* Amber after 6 hours. Six hours without a change is worth a second look, and if
+       he was changed and nobody logged it, that is worth noticing too. */
+    card('Last nappy', nappy, function (r) { return label(r); }, 6) +
+    /* The size, or an honest word for a poop logged before the buttons asked for one.
+       Never "small" by default - see pooSize(). */
+    card('Last poop', poo, function (r) { return pooSize(r) || 'size not recorded'; }, 30) +
     (pump ? lcard('Mum last expressed', ago(pump.ms),
                   (pump.value !== null ? pump.value + ' ml · ' : '') + hhmm(pump.ms), false) : '');
 }

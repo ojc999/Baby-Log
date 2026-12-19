@@ -396,10 +396,11 @@ async function open_(b, rows, width) {
   t('and the word is nowhere on the Summary',
      /biogaia/i.test(await page.textContent('#pane-sum')||''), false);
 
-  console.log('--- the home screen, with two cards taken off it ---');
-  // Last wet and Last bath are gone: a wet nappy gives the same answer every time you
-  // look, and a bath is a fixed part of the evening. Both are still logged and still
-  // counted - what went is the readout.
+  console.log('--- the home screen: last change and last poop are different questions ---');
+  // Last bath is gone and so is the old Last wet. `Last nappy` is not that card back:
+  // since nappies are logged by how much came out, `Last poop` moves only when there was
+  // poop, so without this one nothing said when he was last changed at all - and the HA
+  // widget, which counts any nappy, disagreed with the app, which counted only poops.
   await page.evaluate(()=>{
     const mk=(ts,type,subtype)=>({ms:Date.parse(ts),ts,sender:'Des',type,subtype,value:null,
       unit:'',note:'',raw:type,msg_id:'b-'+ts,dur_min:null,ml_l:null,ml_r:null,pump_dev:'',
@@ -407,6 +408,10 @@ async function open_(b, rows, width) {
     entries.push(mk('2026-11-11T06:00:00+08:00','hygiene','bath'));
     entries.push(mk('2026-11-11T08:30:00+08:00','bath',''));      // the retired bot's shape
     entries.push(mk('2026-11-11T07:15:00+08:00','nappy','wet'));
+    // A big poop, then a later change with nothing in it. The two cards must now show
+    // different times - that divergence is the entire reason the second card exists.
+    entries.push(mk('2026-11-11T09:00:00+08:00','nappy','big'));
+    entries.push(mk('2026-11-11T11:40:00+08:00','nappy','none'));
     entries.sort((a,b)=>a.ms-b.ms); saveEntries(); render();});
   await page.click('#tab-log'); await page.waitForTimeout(500);
   const home = await page.evaluate(()=>
@@ -414,16 +419,47 @@ async function open_(b, rows, width) {
   console.log('   home cards:', JSON.stringify(home));
   t('no Last wet card', home.includes('Last wet'), false);
   t('no Last bath card', home.includes('Last bath'), false);
-  t('the ones that answer a question you cannot guess are still there',
-     home.join(','), 'Last feed,Last poop');
+  t('the four readouts, in reading order',
+     home.join(','), 'Last feed,Last nappy,Last poop');
+  const hcard=async lbl=>page.evaluate(l=>{
+    for(const c of document.querySelectorAll('#lastgrid .lcard'))
+      if(c.querySelector('dt').textContent===l){
+        const dd=c.querySelector('dd'), sm=c.querySelector('small');
+        return [dd.textContent.replace(sm.textContent,'').trim(), sm.textContent.trim(),
+                c.classList.contains('stale')];
+      }
+    return ['(no such card)','(no such card)',false];}, lbl);
+  const cNap = await hcard('Last nappy'), cPoo = await hcard('Last poop');
+  console.log('   Last nappy:', JSON.stringify(cNap), ' Last poop:', JSON.stringify(cPoo));
+  t('Last nappy takes the newest change, whatever was in it', cNap[1], 'No poop · 11:40');
+  t('Last poop stays on the last one that had poop in it', cPoo[1], 'big · 09:00');
+  t('so the two cards genuinely differ', cNap[1] === cPoo[1], false);
+  t('and each says what it was, so the gap explains itself',
+     /No poop/.test(cNap[1]) && /big/.test(cPoo[1]), true);
+
+  // A poop logged under the retired buttons carries no size. The card must say so rather
+  // than defaulting to one - the same rule the Summary and the week table follow.
+  await page.evaluate(()=>{
+    const ts='2026-11-11T13:00:00+08:00';
+    entries.push({ms:Date.parse(ts),ts,sender:'Des',type:'nappy',subtype:'dirty',value:null,
+      unit:'',note:'',raw:'dirty',msg_id:'old-poo',dur_min:null,ml_l:null,ml_r:null,
+      pump_dev:'',added:'',own:true,device:'des'});
+    entries.sort((a,b)=>a.ms-b.ms); saveEntries(); render();});
+  await page.waitForTimeout(300);
+  const cPoo2 = await hcard('Last poop');
+  t('a retired poop is named unsized, never guessed at', cPoo2[1], 'size not recorded · 13:00');
+  t('and it still counts as the last change too', (await hcard('Last nappy'))[1],
+     'Dirty nappy · 13:00');
+
   t('and the wet nappy is still logged', await page.evaluate(()=>
      entries.filter(r=>r.type==='nappy'&&r.subtype==='wet').length), 1);
-  // `wet` is a retired button. The row is still a nappy change and still counted as one.
+  // `wet` is a retired button. The row is still a nappy change and still counted as one,
+  // alongside the big and the no-poop seeded above it: three changes on the day.
   t('and still counted on the Summary', await page.evaluate(()=>{
      render();
      for(const c of document.querySelectorAll('#sum-today .lcard'))
        if(c.querySelector('dt').textContent==='Nappies') return c.querySelector('dd').textContent;
-     return 'no card';}).then(s=>s.replace('changed','')), '1');
+     return 'no card';}).then(s=>s.replace('changed','')), '3');
 
   console.log('--- the whole story counts them over the record ---');
   await page.click('#tab-sum'); await page.waitForTimeout(400);   // #go-stats lives here
