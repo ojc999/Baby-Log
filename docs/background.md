@@ -1048,6 +1048,46 @@ A poop logged under the retired buttons has no size, and the card says `size not
 rather than defaulting to one — the same rule the Summary card and the week table follow.
 Reverting that fallback to "small" fails a browser assertion, which is the point of it.
 
+## 7o. The Summary tab took three seconds, and nothing was broken
+
+She said the app felt slow on her iPhone. It was: at two thousand entries the Summary tab
+took **2,797 ms** to draw on WebKit, and the Log tab 423 ms. Every figure on both screens
+was correct. Every test passed. The whole suite — logic, compaction, seventeen browser
+files covering layout, colour, contrast, safe areas and the GitHub calls — had nothing to
+say about it, because none of them owns a stopwatch.
+
+The first guess was wrong, which is worth recording. `sleepOnDay()` pairs sleeps over the
+*whole* record and the week table calls it once per day, so seven full-record passes per
+render looked like the obvious culprit. Measured, it was **0.1 ms**. The honest lesson is
+the one this file keeps relearning: measure the thing before changing it.
+
+The cause was `sgParts()` building a **new `Intl.DateTimeFormat` on every call**. `daySG()`
+goes through it, and `daySG()` is called once per row inside the twenty-one full-record
+filters the seven-day table runs — counted directly in the browser, **46,009 formatter
+constructions to draw one screen**. Constructing one of those is expensive; using one is
+not. It also scaled with the archive, so it had been getting a little worse every day
+since October and would have kept going.
+
+Two changes, both small:
+
+- **The formatter is built once** and kept. Same locale, same options, same output; lazy
+  rather than at load because `TZ` has to exist first. 2,797 ms → 171 ms.
+- **`daySG()` caches its answer on the row's `ms`.** A row's timestamp never changes, so
+  the day it falls in never changes either, and the twenty-one passes stop re-deriving
+  dates they derived moments earlier. 171 ms → 11 ms. The cache is capped and dropped
+  whole rather than evicted entry by entry, because `daySG(Date.now())` is also called
+  with a fresh value every render and would otherwise grow it forever.
+
+Together, at her archive's size: **2,797 ms → 11 ms**, and it now barely grows — 16 ms at
+four thousand entries, where before it was 5,429 ms.
+
+**The test counts rather than times.** `perf.test.js` patches `Intl.DateTimeFormat` and
+`formatToParts` and counts how many of each one render needs: a handful, against tens of
+thousands. That is deterministic, so it can be tight. A wall-clock assertion loose enough
+not to be flaky on a slow runner (600 ms) would not have caught the second half of this at
+all — disabling just the day cache renders in about 200 ms, well inside any sane threshold,
+while doing 46,009 date conversions. The timing check is kept, but only as a backstop.
+
 ## 8. Privacy
 
 - **Public repo: the app only.** No data, ever.

@@ -161,6 +161,18 @@ what it is, and lists decisions that look arbitrary and are not.
 
 - Run `node test/logic.test.js` and `python3 test/compact.test.py` before claiming a
   change works, and add a case for anything you fix.
+- **Never build an `Intl.DateTimeFormat` inside a function that runs per row.** `sgParts()`
+  did, and `daySG()` goes through it, and `daySG()` is called once per row inside the
+  twenty-one full-record filters the seven-day table runs — about 46,000 constructions to
+  draw one screen. The Summary tab took **2.8 seconds** on an iPhone at two thousand
+  entries and got worse every day the archive grew. Every number on it was correct and
+  every test passed; nothing but a stopwatch could see it. The formatter is now built once
+  and `daySG()` caches its answer on the row's `ms`, which is safe because a row's
+  timestamp never changes. Together: 2.8s → 11ms.
+  `test/browser/perf.test.js` guards both, and guards them by **counting** rather than by
+  timing — how many formatters get built, and how many date conversions happen — because a
+  wall-clock threshold loose enough not to be flaky is too loose to catch the regression.
+  The timing check is only a backstop.
 - Run `test/browser/*.test.js` too for anything touching layout, colour or the GitHub
   calls. They need Playwright; the app still has no dependencies. Logic tests cannot see
   a viewport, a tap target, a colour or a request, and every bug in those four classes

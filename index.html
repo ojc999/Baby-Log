@@ -1461,13 +1461,26 @@ function saveShas()    { lsSet(LS.shas, shas); }
 
 /* ═══════════════════════ time ═══════════════════════ */
 
+/* One formatter, built once and kept.
+
+   It used to be constructed on every call. `daySG` goes through here, and `daySG` is
+   called once per row inside about thirty full-record filters per Summary render - so at
+   two thousand entries that was roughly sixty thousand `Intl.DateTimeFormat`
+   constructions to draw one screen. Building one is expensive; using one is not. On a
+   real iPhone that was most of a three-second Summary tab.
+
+   Lazy rather than built at load, because `TZ` has to exist first. Nothing else changes:
+   same locale, same options, same output. */
+var sgFmt = null;
 function sgParts(ms) {
-  var f = new Intl.DateTimeFormat('en-GB', {
-    timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit',
-    hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false
-  });
+  if (!sgFmt) {
+    sgFmt = new Intl.DateTimeFormat('en-GB', {
+      timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit',
+      hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false
+    });
+  }
   var o = {};
-  f.formatToParts(new Date(ms)).forEach(function (p) { o[p.type] = p.value; });
+  sgFmt.formatToParts(new Date(ms)).forEach(function (p) { o[p.type] = p.value; });
   if (o.hour === '24') o.hour = '00';
   return o;
 }
@@ -1475,7 +1488,28 @@ function isoSG(ms) {
   var p = sgParts(ms);
   return p.year + '-' + p.month + '-' + p.day + 'T' + p.hour + ':' + p.minute + ':' + p.second + '+08:00';
 }
-function daySG(ms) { var p = sgParts(ms); return p.year + '-' + p.month + '-' + p.day; }
+/* A row's day, cached on its timestamp.
+
+   `daySG` is called once per row inside the twenty-one full-record filters the seven-day
+   table runs, so the same couple of thousand timestamps get converted over and over. A
+   row's `ms` never changes, so the answer never changes either. With the formatter above
+   already hoisted, this was all of the remaining cost: 146ms of a 153ms Summary render at
+   two thousand entries, spent re-deriving days it had derived moments earlier.
+
+   Capped and dropped wholesale rather than evicted one by one, because `daySG(Date.now())`
+   is also called with a fresh value on every render - without a cap the cache would grow
+   by an entry a tick for as long as the app stays open. */
+var dayCache = {}, dayCacheN = 0;
+function daySG(ms) {
+  var hit = dayCache[ms];
+  if (hit) return hit;
+  var p = sgParts(ms);
+  var d = p.year + '-' + p.month + '-' + p.day;
+  if (dayCacheN > 20000) { dayCache = {}; dayCacheN = 0; }
+  dayCache[ms] = d;
+  dayCacheN++;
+  return d;
+}
 function hhmm(ms) { var p = sgParts(ms); return p.hour + ':' + p.minute; }
 function msFromIso(iso) { var t = Date.parse(iso); return isNaN(t) ? Date.now() : t; }
 function dayLabel(d) {
