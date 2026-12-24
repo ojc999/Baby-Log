@@ -180,17 +180,17 @@ button,.tab,.chip,.tile{-webkit-touch-callout:none;-webkit-user-select:none;user
   margin-top:auto;font-style:normal;font-family:var(--mono);font-size:11px;font-weight:600;
   color:var(--ink-dim);font-variant-numeric:tabular-nums;
 }
-.tile.wide{grid-column:1/-1;min-height:66px;flex-direction:row;align-items:center;gap:10px}
-.tile.wide b{font-size:15px;flex:none}   /* a two-word name must not wrap in a row-layout tile */
-.tile.wide em{margin:0 0 0 auto}
 .tile.t-sleep{background:var(--night-bg);border-color:var(--night-line)}
 .tile.t-sleep b{color:var(--night)}
 .tile.t-feed{background:var(--amber-bg);border-color:var(--amber-line)}
 .tile.t-feed b{color:var(--amber)}
 .tile.t-nappy{background:var(--teal-bg);border-color:var(--teal-line)}
 .tile.t-nappy b{color:var(--teal)}
-.tile.t-tummy{background:var(--play-bg);border-color:var(--play-line)}
-.tile.t-tummy b{color:var(--play)}
+
+/* ───── one-tap shortcuts (home) ───── */
+.quick{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.quick .btn{padding:8px 4px;min-width:0;font-weight:700}
+.quick .btn small{font-size:11px;color:var(--ink-dim)}
 
 /* ───── back bar ───── */
 .back{display:flex;align-items:center;gap:10px;margin-bottom:4px}
@@ -522,6 +522,8 @@ input[type="number"]::-webkit-inner-spin-button{-webkit-appearance:none;margin:0
   <!-- ═══════════ HOME ═══════════ -->
   <div class="pane" id="pane-home">
     <dl class="lastgrid" id="lastgrid"></dl>
+    <div class="sect"><h2>One tap, logged as now</h2><hr></div>
+    <div class="quick" id="quick"></div>
     <div class="sect"><h2>Log something</h2><hr></div>
     <div class="tiles">
       <button class="tile t-sleep" data-go="sleep">
@@ -533,11 +535,8 @@ input[type="number"]::-webkit-inner-spin-button{-webkit-appearance:none;margin:0
       <button class="tile t-nappy" data-go="nappy">
         <b>Nappies</b><span>No poop, small, big</span><em id="tile-nappy"></em>
       </button>
-      <button class="tile t-tummy" data-go="tummy">
-        <b>Tummy time</b><span>Timed or not</span><em id="tile-tummy"></em>
-      </button>
-      <button class="tile wide" data-go="more">
-        <b>More</b><span>Hygiene, growth, medicine, notes</span><em id="tile-more"></em>
+      <button class="tile" data-go="more">
+        <b>More</b><span>Washing, milestones, growth, notes</span><em id="tile-more"></em>
       </button>
     </div>
     <div id="home-recent"></div>
@@ -1149,8 +1148,8 @@ var CATS = {
     /* Names what the pickers currently offer, and nothing else. It read "Simeticone and
        BioGaia" for a whole change after BioGaia came off the picker, which is the kind of
        thing only a screenshot catches. */
-    hint: 'Simeticone and vitamin D are logged on the feed they went into, not as ' +
-          'entries of their own — tap them on the Formula or EBM picker. Expressing is ' +
+    hint: 'Simeticone is logged on the feed it went into, not as an entry of its ' +
+          'own — tap it on the Formula or EBM picker. Expressing is ' +
           'stored as its own kind of entry, never as a feed: expressing 80 ml and him ' +
           'drinking 80 ml are different events and must not be added together.',
     /* No bare "60ml" in the examples any more. The shared parser still reads one, and
@@ -1177,16 +1176,6 @@ var CATS = {
        only what it can actually do. */
     free: 'pee · poo · both'
   },
-  tummy: {
-    title: 'Tummy time', tone: 'playb',
-    groups: [{ cols: 1, items: [
-      { sheet: 'tummy', label: 'How long was it' },
-      { t: 'tummy', s: '', label: 'Just log it' }
-    ] }],
-    hint: 'Use the second one when you did not time it. The entry still counts towards ' +
-          'the day, it just carries no minutes — which is honest, rather than a guess.',
-    free: 'tummy 10 · tummytime 5'
-  },
   more: {
     title: 'More', tone: '',
     groups: [
@@ -1198,18 +1187,25 @@ var CATS = {
         { t: 'hygiene', s: 'cord',  label: 'Cord care',    tone: 'leafb' },
         { t: 'hygiene', s: 'cream', label: 'Cream',        tone: 'leafb' }
       ] },
+      /* Where tummy time went. It is still done and no longer logged, because a count of
+         sessions says nothing; how long he can hold a position is the thing that changes.
+         Seconds, because that is what a first attempt lasts. */
+      { head: 'Milestones', cols: 3, items: [
+        { sheet: 'headup', tone: 'playb' },
+        { sheet: 'sit',    tone: 'playb' },
+        { prefill: 'milestone ', label: 'Any other', sub: 'then type it' }
+      ] },
       { head: 'Growth', cols: 3, items: [
         { sheet: 'weight' }, { sheet: 'length' }, { sheet: 'head' }
       ] },
       { head: 'Unwell', cols: 2, items: [{ sheet: 'temp' }, { sheet: 'cry' }] },
-      { head: 'Needs a few words', cols: 2, items: [
+      { head: 'Needs a few words', cols: 3, items: [
         { prefill: 'med ',       label: 'Medicine',    sub: 'then type it' },
         { prefill: 'vax ',       label: 'Vaccination', sub: 'then type it' },
-        { prefill: 'milestone ', label: 'Milestone',   sub: 'then type it' },
         { prefill: 'note ',      label: 'Note',        sub: 'then type it' }
       ] }
     ],
-    hint: 'The four on the bottom row fill in the box below and keep every word you ' +
+    hint: 'The ones marked “then type it” fill in the box below and keep every word you ' +
           'write. Nothing after them is interpreted, so "note why is he not pooping" ' +
           'does not log a dirty nappy.',
     free: 'bath · 3.4kg · 50cm · head 35cm · temp 37.8'
@@ -1226,12 +1222,28 @@ var SHEETS = {
   expressed:{ title: 'EBM',           t: 'feed',    s: 'expressed', unit: 'ml',  step: 10,   dec: 0, presets: [30, 60, 90, 120, 150], adds: true },
   pump:     { title: 'Expressed',     t: 'pump',    s: '',          unit: 'ml',  step: 10,   dec: 0, presets: [40, 60, 80, 100, 120, 150], tone: 'mums' },
   cry:      { title: 'Unsettled',     t: 'cry',     s: '',          unit: 'min', step: 5,    dec: 0, presets: [5, 10, 15, 30, 45, 60], tone: 'plain' },
-  tummy:    { title: 'Tummy time',    t: 'tummy',   s: '',          unit: 'min', step: 1,    dec: 0, presets: [2, 5, 10, 15, 20], tone: 'plain' },
+  headup:   { title: 'Held head up',  t: 'milestone', s: 'headup',  unit: 'sec', step: 5,    dec: 0, presets: [5, 10, 20, 30, 60, 120], tone: 'plain' },
+  sit:      { title: 'Sat up',        t: 'milestone', s: 'sit',     unit: 'sec', step: 5,    dec: 0, presets: [5, 10, 20, 30, 60, 120], tone: 'plain' },
   temp:     { title: 'Temperature',   t: 'measure', s: 'temp',      unit: 'C',   step: 0.1,  dec: 1, presets: [36.5, 37, 37.5, 38, 38.5, 39], tone: 'plain' },
   weight:   { title: 'Weight',        t: 'measure', s: 'weight',    unit: 'kg',  step: 0.05, dec: 2, presets: [3, 3.5, 4, 4.5, 5, 6], tone: 'plain' },
   length:   { title: 'Length',        t: 'measure', s: 'length',    unit: 'cm',  step: 0.5,  dec: 1, presets: [50, 52, 54, 56, 58, 60], tone: 'plain' },
   head:     { title: 'Head',          t: 'measure', s: 'head',      unit: 'cm',  step: 0.5,  dec: 1, presets: [34, 36, 38, 40, 42], tone: 'plain' }
 };
+
+/* The unit of a kind that no longer has a picker, so an old row logged without its number
+   can still be given one through Fix. */
+var RETIRED_UNIT = { 'tummy/': 'min' };
+
+/* The shortcuts on the home screen: the entries made most often, whole, in one tap. The
+   amount is fixed because that is what makes it one tap - 120 ml was more than half of the
+   EBM feeds when this was written. When his usual bottle changes, change `ml`
+   here: the label, the value and `raw` are all drawn from it. */
+var QUICK = [
+  { t: 'feed',  s: 'expressed', ml: 120, sub: 'EBM', raw: 'ebm', tone: 'amberb' },
+  { t: 'nappy', s: 'none',  label: 'No poop', sub: 'nappy', raw: 'no poop',    tone: 'tealb' },
+  { t: 'sleep', s: 'end',   label: 'Awake',   sub: 'now',   raw: 'awake now',  tone: 'night' },
+  { t: 'sleep', s: 'start', label: 'Asleep',  sub: 'now',   raw: 'asleep now', tone: 'night' }
+];
 
 /* Things that go into a milk feed rather than being a feed of their own. Kept as their
    own field, not as words in `note`, because "how many feeds had simeticone in them" is a
@@ -1241,8 +1253,9 @@ var SHEETS = {
 /* Offered on the feed pickers. BioGaia was here and is not any more - first because it
    was given at bath time rather than in a bottle, and now because it is not given at all
    - but its label stays below, because feeds were logged carrying it and a retired option
-   is not a retired row. Same rule as the Bottle button. */
-var ADDS = [['simeticone', 'Simeticone'], ['vitd', 'Vitamin D']];
+   is not a retired row. Same rule as the Bottle button. Vitamin D came off on
+   24 Dec 2026: it is not given in milk any more. */
+var ADDS = [['simeticone', 'Simeticone']];
 /* `biogaia` is in the labels and nowhere else. Nothing offers it, nothing counts it and
    nothing on any screen says the word - the archive was checked and holds no row carrying
    it, so there is nothing to count. It stays here, and in LABELS, as a fallback: if a row
@@ -1252,19 +1265,18 @@ var ADD_LABEL = { simeticone: 'Simeticone', vitd: 'Vitamin D', biogaia: 'BioGaia
 
 /* Short forms, for the seven-day table's column heads only. A full label there would
    force the table wider than a phone. */
-var ADD_SHORT = { simeticone: 'Sim', vitd: 'VitD' };
+var ADD_SHORT = { simeticone: 'Sim' };
 
 /* And how each reads inside a sentence, for the note under that table. Spelled out rather
-   than lower-cased from the label, because `'Vitamin D'.toLowerCase()` gives "vitamin d",
-   and the D in vitamin D is a name, not a capital that belongs at the start of a word. */
-var ADD_WORD = { simeticone: 'simeticone', vitd: 'vitamin D' };
+   than lower-cased from the label, because some are names: `'Vitamin D'.toLowerCase()`
+   gives "vitamin d", and that D is not a capital that belongs at the start of a word. */
+var ADD_WORD = { simeticone: 'simeticone' };
 
-/* Which of them is given once a day come what may, rather than when it is needed.
-   The distinction is only about what an empty day means. Simeticone not given today is
-   not a finding - he was not windy. Vitamin D not given today is a missed dose, so its
-   card is shown amber from midnight rather than appearing only once it has gone in.
-   The BioGaia card worked the same way while BioGaia was still being given. */
-var ADD_DAILY = { vitd: true };
+/* Which of them is given once a day come what may, rather than when it is needed: its card
+   shows amber from midnight, because a day without it is a missed dose. Empty since
+   vitamin D stopped going into milk - left on, it would have asked every day for a dose
+   that is no longer given that way. Any key here must also be in ADDS. */
+var ADD_DAILY = {};
 
 /* Joins whatever the set holds, not whatever the pickers currently offer. The chips can
    only ever set an offered key, so filtering was a no-op there - but `saveFix` builds its
@@ -1383,7 +1395,8 @@ var LABELS = {
   'med/biogaia': 'BioGaia',
   'pump/': 'Mum expressed', 'pump/hand': 'Hand expressed', 'pump/power': 'Power pumped',
   'cry/': 'Unsettled', 'tummy/': 'Tummy time', 'vomit/': 'Vomit',
-  'med/': 'Medicine', 'vax/': 'Vaccination', 'milestone/': 'Milestone', 'note/': 'Note',
+  'med/': 'Medicine', 'vax/': 'Vaccination', 'milestone/': 'Milestone',
+  'milestone/headup': 'Held head up', 'milestone/sit': 'Sat up', 'note/': 'Note',
   'bath/': 'Bath'
 };
 
@@ -1391,7 +1404,7 @@ var LABELS = {
 var CAT_OF = {
   sleep: 'sleep', feed: 'feed', pump: 'feed', vomit: 'feed',
   nappy: 'nappy', hygiene: 'more', bath: 'more',
-  measure: 'more', cry: 'more', tummy: 'tummy', med: 'more', vax: 'more',
+  measure: 'more', cry: 'more', tummy: 'more', med: 'more', vax: 'more',
   milestone: 'more', note: 'more'
 };
 
@@ -2307,11 +2320,6 @@ function renderTiles() {
   $('tile-sleep').textContent   = si.pairs.length ? dur(slept) + ' today' : 'none today';
   $('tile-feed').textContent    = feeds.length ? feeds.length + ' today' + (ml ? ' · ' + ml + ' ml' : '') : 'none today';
   $('tile-nappy').textContent   = n(function (r) { return r.type === 'nappy'; }) + ' today';
-  var tum = live().filter(function (r) { return daySG(r.ms) === daySG(Date.now()) && r.type === 'tummy'; });
-  var tumMin = tum.reduce(function (a, r) { return a + (r.unit === 'min' && r.value ? r.value : 0); }, 0);
-  $('tile-tummy').textContent   = tum.length
-    ? tum.length + ' today' + (tumMin ? ' · ' + tumMin + ' min' : '')
-    : 'none today';
   $('tile-more').textContent    = n(function (r) { return CAT_OF[r.type] === 'more'; }) + ' today';
 }
 
@@ -2362,7 +2370,7 @@ function renderCat() {
         var sc = SHEETS[it.sheet];
         /* `label` overrides only what the button says. The sheet's own title still names
            the picker and still goes into `raw`, which must stay the words actually used. */
-        html += '<button class="btn ' + (c.tone || '') + '" data-sheet="' + it.sheet + '">' +
+        html += '<button class="btn ' + (it.tone || c.tone || '') + '" data-sheet="' + it.sheet + '">' +
                 (it.label || sc.title) + '<small>' + (sc.unit === 'C' ? '°C' : sc.unit) + '</small></button>';
       } else if (it.prefill) {
         html += '<button class="btn quiet" data-prefill="' + esc(it.prefill) + '">' +
@@ -2662,8 +2670,10 @@ function renderStats() {
           plural(Math.round(s.breastMin), 'minute'), false) +
     lcard('Expressed', s.pumpMl ? Math.round(s.pumpMl / 100) / 10 + ' L' : '—',
           grp(Math.round(s.pumpMl)) + ' ml in ' + plural(s.pumps, 'session'), false) +
-    lcard('Tummy time', s.tummyMin ? plural(Math.round(s.tummyMin), 'min', 'min') : '—',
-          plural(s.tummies, 'go', 'goes'), false);
+    /* Not logged any more, so this is history: shown where there is some, and said to be
+       only the goes that were logged. */
+    (s.tummies ? lcard('Tummy time', s.tummyMin ? plural(Math.round(s.tummyMin), 'min', 'min') : '—',
+                       plural(s.tummies, 'logged go', 'logged goes'), false) : '');
 
   /* The lines worth reading out to somebody. */
   var bits = [];
@@ -3942,7 +3952,7 @@ function unitFor(r) {
   for (var k in SHEETS) {
     if (SHEETS[k].t === r.type && (SHEETS[k].s || '') === (r.subtype || '')) return SHEETS[k].unit || '';
   }
-  return '';
+  return RETIRED_UNIT[r.type + '/' + (r.subtype || '')] || '';
 }
 
 function openFix(id) {
@@ -4153,7 +4163,30 @@ function goHome() {
   show('log'); render();
 }
 
+/* ───── one-tap shortcuts ───── */
+$('quick').innerHTML = QUICK.map(function (q, i) {
+  return '<button class="btn ' + q.tone + '" data-quick="' + i + '">' +
+         (q.label || q.ml + ' ml') + '<small>' + q.sub + '</small></button>';
+}).join('');
+
+var quickLast = { i: -1, at: 0 };
+function quickLog(i) {
+  var q = QUICK[i], now = Date.now();
+  if (!q) return;
+  /* A second tap on the same button inside a second and a half is a thumb bouncing, not a
+     second bottle - and with no picker in the way it would put 120 ml on the day that he
+     never drank. The first tap's toast is still on screen saying it was logged. */
+  if (quickLast.i === i && now - quickLast.at < 1500) return;
+  quickLast = { i: i, at: now };
+  /* The time is passed, not left to stamp(): a "-30" armed on a category page and then
+     abandoned is invisible from here, and these buttons promise now. */
+  afterWrite(add(q.t, q.s, q.ml || '', q.ml ? 'ml' : '', '',
+                 q.raw + (q.ml ? ' ' + q.ml + ' ml' : ''), now));
+}
+
 $('pane-home').addEventListener('click', function (e) {
+  var qk = e.target.closest('[data-quick]');
+  if (qk) { quickLog(Number(qk.dataset.quick)); return; }
   var t = e.target.closest('[data-go]');
   if (t) goCat(t.dataset.go);
   var x = e.target.closest('[data-del]');

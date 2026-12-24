@@ -5,7 +5,7 @@ const m = html.match(/<script>([\s\S]*)<\/script>/);
 if (!m) { console.error('No <script> block found in index.html'); process.exit(1); }
 const src = m[1];
 // expose internals for testing
-eval(src + '\n;global.__api = {parseMessage, add, undo, entries:()=>entries, setEntries:v=>{entries=v}, dirty:()=>dirty, jsonlFor, mergeForeign, sleepIntervals, daySG, isoSG, hhmm, dur, describe, label, stamp, cfg, setAbs:v=>{absTime=v}, setOff:v=>{offsetMin=v}, CATS, SHEETS, CAT_OF, LABELS, numOrNull, pumpOf, pumpStats, parsePumpNotes, splitTop_, readSession_, dayFromDM_, statsOf, addsJoin, addsSplit, addsWords, takesAdds, ADDS, ADD_DAILY, ADD_SHORT, ADD_WORD, ADD_LABEL, dosesIn, isBath, lastOf, sleepOnDay, milkOf, sgMidnight, isPoo, pooSize, nappiesOf, pooWords, pooCell};');
+eval(src + '\n;global.__api = {parseMessage, add, undo, entries:()=>entries, setEntries:v=>{entries=v}, dirty:()=>dirty, jsonlFor, mergeForeign, sleepIntervals, daySG, isoSG, hhmm, dur, describe, label, stamp, cfg, setAbs:v=>{absTime=v}, setOff:v=>{offsetMin=v}, CATS, SHEETS, CAT_OF, LABELS, numOrNull, pumpOf, pumpStats, parsePumpNotes, splitTop_, readSession_, dayFromDM_, statsOf, addsJoin, addsSplit, addsWords, takesAdds, ADDS, ADD_DAILY, ADD_SHORT, ADD_WORD, ADD_LABEL, dosesIn, isBath, lastOf, sleepOnDay, milkOf, sgMidnight, isPoo, pooSize, nappiesOf, pooWords, pooCell, unitFor, QUICK, quickLog};');
 const A = global.__api;
 let fail = 0;
 const t = (n, got, want) => { const ok = String(got) === String(want); if (!ok) fail++;
@@ -50,20 +50,50 @@ for (const [k, c] of Object.entries(A.CATS))
   }
 t('unlabelled buttons', unlabelled.join(',') || 'none', 'none');
 
-console.log('\n--- tummy time is its own category ---');
-t('it has a catalogue entry', !!A.CATS.tummy, true);
-t('its buttons route to it, not to More', A.CAT_OF.tummy, 'tummy');
-t('it is no longer offered inside More',
-  JSON.stringify(A.CATS.more.groups).indexOf('tummy'), -1);
-t('the timed button still has its amount picker', !!A.SHEETS.tummy, true);
-t('and an untimed button that carries no value',
-  A.CATS.tummy.groups.some(g => g.items.some(i => i.t === 'tummy' && !i.sheet)), true);
-t('a sheet button can be relabelled without changing what is stored',
-  A.SHEETS.tummy.title, 'Tummy time');
+console.log('\n--- tummy time is no longer offered, and its rows still read ---');
+t('no category for it', !!A.CATS.tummy, false);
+t('no picker either', Object.keys(A.SHEETS).some(k => A.SHEETS[k].t === 'tummy'), false);
+t('and nothing on any page logs one', JSON.stringify(A.CATS).indexOf('tummy'), -1);
+t('old rows are filed under More', A.CAT_OF.tummy, 'more');
 t('an untimed entry describes without minutes',
   A.describe({type:'tummy',subtype:'',value:null,unit:'',note:''}), 'Tummy time');
 t('a timed one keeps them',
   A.describe({type:'tummy',subtype:'',value:10,unit:'min',note:''}), 'Tummy time 10 min');
+t('and one logged without its minutes can still be given them',
+  A.unitFor({type:'tummy',subtype:'',unit:''}), 'min');
+
+console.log('\n--- timed milestones ---');
+const mg = A.CATS.more.groups.find(g => g.head === 'Milestones');
+t('head up, sitting, and anything else in words',
+  mg.items.map(i => i.sheet || i.prefill.trim()).join(','), 'headup,sit,milestone');
+t('held head up reads back with its seconds',
+  A.describe({type:'milestone',subtype:'headup',value:30,unit:'sec',note:''}), 'Held head up 30 sec');
+t('so does sitting',
+  A.describe({type:'milestone',subtype:'sit',value:10,unit:'sec',note:''}), 'Sat up 10 sec');
+t('a milestone in words is unchanged',
+  A.describe({type:'milestone',subtype:'',value:null,unit:'',note:'first smile'}), 'Milestone');
+
+console.log('\n--- the one-tap shortcuts ---');
+t('four of them, in the order asked for',
+  A.QUICK.map(q => q.t + '/' + q.s).join(','), 'feed/expressed,nappy/none,sleep/end,sleep/start');
+t('every one is a kind the app can label and file',
+  A.QUICK.every(q => !!A.LABELS[q.t + '/' + q.s] && !!A.CAT_OF[q.t]), true);
+A.setEntries([]);
+A.setOff(30);                         // armed on a category page, then abandoned
+const qNow = Date.now();
+A.quickLog(0);
+t('one tap, one row', A.entries().length, 1);
+t('120 ml of EBM', A.describe(A.entries()[0]), 'Expressed milk 120 ml');
+t('the same words the picker would have written', A.entries()[0].raw, 'ebm 120 ml');
+t('logged as now, whatever time was armed elsewhere',
+  Math.abs(A.entries()[0].ms - qNow) < 5000, true);
+A.quickLog(0);
+t('a bounced thumb does not make a second bottle', A.entries().length, 1);
+A.quickLog(1);
+t('but a different button straight after does log', A.entries().length, 2);
+t('with no value where there is none', A.entries().find(r => r.type === 'nappy').value, null);
+A.setOff(0);
+A.setEntries([]);
 
 console.log('\n--- the vomit button sits where you look for it ---');
 (function () {
@@ -87,8 +117,8 @@ t('and its buttons are offered inside More',
 t('all six survived the move',
   JSON.stringify(A.CATS.more.groups).match(/"t":"hygiene"/g).length, 6);
 
-console.log('\n--- the five tiles on the home screen ---');
-t('four categories plus More', Object.keys(A.CATS).join(','), 'sleep,feed,nappy,tummy,more');
+console.log('\n--- the four tiles on the home screen ---');
+t('three categories plus More', Object.keys(A.CATS).join(','), 'sleep,feed,nappy,more');
 
 console.log('\n--- writing, undo, and the export schema ---');
 A.cfg.who = 'Simon'; A.cfg.device = 'simon-phone';
@@ -335,24 +365,22 @@ t('and one that does not, is not', r13.days[1].had, 0);
 console.log('\n--- what goes into a bottle ---');
 t('nothing added is an empty string', A.addsJoin({}), '');
 t('simeticone is what the pickers offer', A.addsJoin({simeticone:true}), 'simeticone');
-t('and so is vitamin D', A.addsJoin({vitd:true}), 'vitd');
-t('those two, in picker order', A.ADDS.map(a=>a[0]).join(','), 'simeticone,vitd');
+t('and it is the only thing they offer', A.ADDS.map(a=>a[0]).join(','), 'simeticone');
+// Vitamin D is not given in milk any more. The rows that carry it keep it.
+t('a feed that had vitamin D still says so', A.addsWords('simeticone+vitd'), 'Simeticone + Vitamin D');
 // Stored joined alphabetically, so a pair has exactly one spelling whichever order the
 // chips were tapped in.
 t('a pair joins alphabetically', A.addsJoin({vitd:true, simeticone:true}), 'simeticone+vitd');
-// Only vitamin D is a daily. The difference is what an empty day means: no simeticone is
-// not a finding, no vitamin D is a missed dose, so only the latter gets a card from
-// midnight. Every daily must be something the pickers still offer, or its card would ask
+// A daily is an addition whose absence is a missed dose, so it gets a card from midnight.
+// Vitamin D was the only one and has gone. Every daily must be something the pickers still offer, or its card would ask
 // for a dose with no chip to log it on.
-t('vitamin D is the daily one', Object.keys(A.ADD_DAILY).join(','), 'vitd');
+t('nothing is owed daily now', Object.keys(A.ADD_DAILY).join(','), '');
 t('and every daily is still offered', Object.keys(A.ADD_DAILY).every(
   k => A.ADDS.some(a => a[0] === k)), true);
 t('every offered addition has a short form for the table',
   A.ADDS.every(a => !!A.ADD_SHORT[a[0]]), true);
 t('a word for the sentence under it', A.ADDS.every(a => !!A.ADD_WORD[a[0]]), true);
 t('and a label', A.ADDS.every(a => !!A.ADD_LABEL[a[0]]), true);
-// Lower-casing the label would have given "vitamin d". The D is a name.
-t('the sentence form keeps the D a capital', A.ADD_WORD.vitd, 'vitamin D');
 // BioGaia is not given with a feed any more, so the pickers no longer offer it - but a
 // feed logged carrying it keeps the row, reads it back, still counts, and survives being
 // corrected. Joining must not filter through the offered list, or Fix would strip it.
@@ -409,8 +437,8 @@ t('a feed carrying both counts for each', dc.biogaia, 1);
 t('a feed with nothing added counts for neither', dc.simeticone + dc.biogaia, 4);
 t('and a row written before the field existed does not break it', !!A.dosesIn([{type:'feed'}]), true);
 t('an empty set counts zero, not undefined', JSON.stringify(A.dosesIn([])),
-  JSON.stringify({simeticone:0, vitd:0}));
-t('and vitamin D is counted the same way', A.dosesIn(
+  JSON.stringify({simeticone:0}));
+t('vitamin D on old feeds is still counted', A.dosesIn(
   [{type:'feed',added:'simeticone+vitd'},{type:'feed',added:'vitd'}]).vitd, 2);
 t('a retired option is still counted where a row carries it',
   A.dosesIn([{type:'feed',added:'biogaia'}]).biogaia, 1);

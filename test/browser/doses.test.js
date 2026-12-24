@@ -1,12 +1,11 @@
-// Doses of simeticone and vitamin D, counted per day. The question behind this
-// screen is "how many has he had today", so the number has to be on the Summary tab where
-// the day's figures are, not buried on a tab you open once a week.
+// Doses of simeticone, counted per day. The question behind this screen is "how many has he
+// had today", so the number has to be on the Summary tab where the day's figures are, not
+// buried on a tab you open once a week.
 //
-// Vitamin D is a daily: its card shows from midnight, amber, because a day without it is a
-// missed dose rather than a quiet day. Simeticone is as-needed, so its card appears only
-// once a dose has gone in. The seven-day table gains a column per addition the week
-// actually had, which is also the width risk this file watches - two extra columns on a
-// 320px phone is the narrowest this screen has ever had to be.
+// Simeticone is as-needed, so its card appears only once a dose has gone in, and the
+// seven-day table gains a column only in a week that had any. Vitamin D was a daily with a
+// card of its own from midnight; it is not given in milk any more, so this file now checks
+// that nothing asks for it and that the feeds which carried it still say so.
 const { chromium } = require('playwright');
 const http=require('http'),fs=require('fs'),path=require('path'),url=require('url');
 const ROOT=path.resolve(__dirname,'..','..');
@@ -125,17 +124,14 @@ async function open_(b, rows, width) {
      return 'no empty day';}), '6');
   t('and the note does not explain a column that is not there',
      /is simeticone/.test(await page.textContent('#sum-weeknote')), false);
-  // Vitamin D is the one addition whose absence is itself the finding.
-  t('vitamin D shows anyway, because a day without it is a missed dose',
-     c2['Vitamin D'][0], 'not yet');
-  t('and says how to give it', c2['Vitamin D'][1], 'give it with a milk feed');
-  t('amber while it is owed', await page.evaluate(()=>{
-     for(const c of document.querySelectorAll('#sum-today .lcard'))
-       if(c.querySelector('dt').textContent==='Vitamin D') return c.classList.contains('stale');
-     return 'no card';}), true);
+  // It was a daily, amber from midnight. It is not given in milk any more, so a card
+  // asking for it would be a reminder to do something they have stopped doing.
+  t('and nothing asks for vitamin D', c2['Vitamin D'][0], '(no such card)');
+  t('the word is nowhere on the Summary',
+     /vitamin d/i.test(await page.textContent('#pane-sum')||''), false);
   await page.context().close();
 
-  console.log('--- vitamin D, once it has gone into a feed ---');
+  console.log('--- vitamin D on a feed from when it was offered ---');
   page = await open_(b, [
     ['2026-11-11T07:00:00+08:00','feed','formula',90,'ml','simeticone+vitd'],
     ['2026-11-11T13:00:00+08:00','feed','formula',80,'ml','simeticone'],
@@ -143,28 +139,13 @@ async function open_(b, rows, width) {
   ], 320);
   const c4 = await cards(page);
   console.log('   cards:', JSON.stringify(c4));
-  t('it is counted like any other dose', c4['Vitamin D'][0], '1');
-  t('and reads as a dose, not millilitres', c4['Vitamin D'][1], '1 dose');
-  t('no longer amber once it is in', await page.evaluate(()=>{
-     for(const c of document.querySelectorAll('#sum-today .lcard'))
-       if(c.querySelector('dt').textContent==='Vitamin D') return c.classList.contains('stale');
-     return 'no card';}), false);
+  t('it is still counted, and said to be in a feed', c4['Vitamin D in feeds'][0], '1');
   t('still no two cards sharing a name', await page.evaluate(()=>{
      const n=[...document.querySelectorAll('#sum-today .lcard')].map(c=>c.querySelector('dt').textContent);
      return n.length - new Set(n).size;}), 0);
-  t('the table carries a column for each, in picker order',
-     (await weekHead(page)).join(','), 'Day,Feeds,EBM,Fml,Nappy,Poo,Slept,Sim,VitD');
-  t('today reads two simeticone and one vitamin D',
-     (await weekRow(page,'11 Nov')).slice(-2).join('/'), '2/1');
-  t('yesterday the other way round', (await weekRow(page,'10 Nov')).slice(-2).join('/'), '—/1');
-  t('the note names both columns',
-     /<b>Sim<\/b> is simeticone, <b>VitD<\/b> is vitamin D, counted one to a feed/
-       .test(await page.evaluate(()=>document.getElementById('sum-weeknote').innerHTML)), true);
-  t('and an empty day spans both', await page.evaluate(()=>{
-     for(const tr of document.querySelectorAll('#sum-week tr'))
-       if(/nothing logged/.test(tr.textContent)) return tr.cells[1].getAttribute('colspan');
-     return 'no empty day';}), '8');
-  // Nine columns is the widest this table ever gets. It was already too wide for a
+  t('the table has no column for it',
+     (await weekHead(page)).join(','), 'Day,Feeds,EBM,Fml,Nappy,Poo,Slept,Sim');
+  // Eight columns is the widest this table gets. It was already too wide for a
   // 320px phone at seven, and `.wrap` scrolls sideways for exactly that - but the page
   // behind it must not move, or every tab goes with it. Measured at 320 (iPhone SE,
   // first generation), then at the two sizes a phone in use today actually is.
@@ -199,7 +180,7 @@ async function open_(b, rows, width) {
   }
   // 375 is an iPhone SE, 390 a 13/14, 393 a 15/16, 430 a Pro Max. A 360pt phone (the
   // discontinued 12/13 mini) and the 320pt first-generation SE scroll the table instead:
-  // the nine columns need 336px and a 360pt phone's box is 328. Eight more pixels were
+  // that was measured when there were nine columns, needing 336px in a 328px box. Eight more pixels were
   // available by heading the column "Poo" rather than "Dirty", and were not taken - the
   // card on the same screen says DIRTY, and two words for one thing reads as two measures.
   for (const w of [375, 390, 393, 430]) {
@@ -210,8 +191,8 @@ async function open_(b, rows, width) {
               scrolls:tb.parentElement.scrollWidth > tb.parentElement.clientWidth,
               page:document.documentElement.scrollWidth, win:window.innerWidth};});
     console.log('   at '+w+'px:', JSON.stringify(fit));
-    t('all nine columns are on screen at '+w+'px, no swiping',
-       fit.cols+'/'+fit.scrolls, '9/false');
+    t('all eight columns are on screen at '+w+'px, no swiping',
+       fit.cols+'/'+fit.scrolls, '8/false');
     t('and the page does not scroll sideways at '+w+'px', fit.page <= fit.win, true);
     // The today marker is what made room: under the date, not beside it.
     t('the row for today still says so at '+w+'px', await page.evaluate(()=>{
@@ -366,7 +347,7 @@ async function open_(b, rows, width) {
   t('the hint names every addition the pickers offer',
      offered.filter(l=>!new RegExp(l,'i').test(hint)).join(',')
        .replace(/^$/,'none missing'), 'none missing');
-  t('and names nothing it does not offer', /BioGaia/.test(hint), false);
+  t('and names nothing it does not offer', /BioGaia|vitamin D/i.test(hint), false);
 
   console.log('--- BioGaia is gone from the app, and a bath is just a bath ---');
   await page.click('#tab-log'); await page.waitForTimeout(300);

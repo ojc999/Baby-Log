@@ -78,10 +78,10 @@ const parse=s=>{const m=s.match(/rgba?\(([\d.]+),\s*([\d.]+),\s*([\d.]+)/);retur
     });
     low.push(...lowF);          // the Feed screen, swept before the sheet was opened
 
-    // the tummy-time screen, which carries its own colour pair
+    // More, whose milestone buttons carry a colour pair of their own
     await page.click('#sheet-cancel').catch(()=>{});
     await page.click('#cat-back').catch(()=>{});
-    await page.click('[data-go="tummy"]'); await page.waitForTimeout(300);
+    await page.click('[data-go="more"]'); await page.waitForTimeout(300);
     const lowT = await page.evaluate(()=>{
       const out=[];
       const bgOf=el=>{let n=el;while(n){const c=getComputedStyle(n).backgroundColor;
@@ -95,7 +95,7 @@ const parse=s=>{const m=s.match(/rgba?\(([\d.]+),\s*([\d.]+),\s*([\d.]+)/);retur
       return out;
     });
     low.push(...lowT);
-    await page.screenshot({path:`${SH}/${scheme}-tummy.png`});
+    await page.screenshot({path:`${SH}/${scheme}-more.png`});
     await page.click('#cat-back').catch(()=>{});
 
     // the whole-story screen, which has its own fact list and two more bar colours

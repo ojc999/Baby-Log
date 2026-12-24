@@ -36,14 +36,24 @@ just a static file, and an entry is in the repo within a second of the tap.
 | | |
 | --- | --- |
 | **Sleep** | Asleep now · Awake now |
-| **Feed** | Breast (minutes, and which side) · Formula · EBM, each with **Simeticone** and **Vitamin D** · **Vomit** — then Mum's expressing, kept separate |
+| **Feed** | Breast (minutes, and which side) · Formula · EBM, each with **Simeticone** · **Vomit** — then Mum's expressing, kept separate |
 | **Nappies** | No poop · Small poop · Big poop |
-| **Tummy time** | How long was it (minutes) · Just log it, when you did not time it |
-| **More** | Bath · Top and tail · Nails cut · Hair wash · Cord care · Cream · Weight · Length · Head · Temperature · Unsettled · Medicine · Vaccination · Milestone · Note |
+| **More** | Bath · Top and tail · Nails cut · Hair wash · Cord care · Cream · **Held head up** and **Sat up** (seconds) · any other milestone · Weight · Length · Head · Temperature · Unsettled · Medicine · Vaccination · Note |
 
 Mum's own expressing has a tab of its own — see **The Pump tab** below.
 
-Four tiles for the things that happen many times a day, and **More** for everything else.
+**Four shortcuts sit above the tiles** for the entries made most often: **120 ml EBM**,
+**No poop** nappy, **Awake** and **Asleep**. One tap logs the whole entry at the current
+time, with **Undo** at the bottom for about five seconds. A second tap on the same button
+within a second and a half is ignored, so a bounced thumb does not log two bottles. For any
+other amount or time, use the tiles. The 120 is fixed; to change it, edit `ml: 120` in the
+`QUICK` list in `index.html`.
+
+**Tummy time is not logged any more.** Entries already made are kept, still readable and
+still correctable. What replaced it is under **More**, *Milestones*: how many seconds he
+held his head up or sat up, and a box for anything else in words.
+
+Three tiles for the things that happen many times a day, and **More** for everything else.
 The split is frequency, not importance: anything in More is two taps rather than one, which
 is the right trade for something done once a day or once a week.
 
@@ -82,16 +92,12 @@ nothing on either, and mark both days with a **\*** meaning an entry had been mi
 perfectly logged night looked like a data gap. That **\*** now appears only when an entry
 really is missing.
 
-**The Summary tab counts the day's doses.** A Simeticone card, on a day it was given, a
-Vitamin D card every day, and a column on the seven-day table for each of them — **Sim**
-and **VitD** — so you can see today against the days behind it. A column appears only in a
-week that had any.
+**The Summary tab counts the day's doses.** A Simeticone card on a day it was given, and a
+**Sim** column on the seven-day table in a week that had any. He has it when he is windy, so
+a day without it is not a finding and the card simply does not appear.
 
-The two cards behave differently on purpose. Simeticone is given when he is windy, so a
-day without it is not a finding and its card simply does not appear. Vitamin D is given
-once a day come what may, so a day without it is a **missed dose** — its card is there from
-midnight, amber, reading **not yet** until a feed carries it. An absent card cannot tell you
-that.
+**Vitamin D is not given in milk any more**, so its chip, its column and the amber *not yet*
+card are gone. Feeds logged with it keep it, and still count, as **Vitamin D in feeds**.
 
 Nothing says anything about a daily maximum: that is a fact about a particular product, not
 about this record, and a limit invented by an app is worse than none.
@@ -102,11 +108,11 @@ entry at all, so there is nothing of yours being hidden. If a dose ever turns up
 other phone it still reads **BioGaia** in the timeline and is still correctable — the name
 is kept for exactly that.
 
-**Simeticone and vitamin D go on the feed they went into**, as chips on the Formula and
-EBM pickers — not as entries of their own, which would make a wind-drop or a vitamin look
-like a feed in every count. Both can be on the same feed. Forgot at the time? **Fix** on
-that feed adds it later, and a correction never drops something you can no longer tick.
-A breastfeed has nothing to stir them into, so it does not offer them. Should a feed ever
+**Simeticone goes on the feed it went into**, as a chip on the Formula and EBM pickers — not
+as an entry of its own, which would make a wind-drop look like a feed in every count. Forgot
+at the time? **Fix** on that feed adds it later, and a correction never drops something you
+can no longer tick.
+A breastfeed has nothing to stir it into, so it does not offer it. Should a feed ever
 turn up carrying BioGaia from when it was offered, it is still counted, under **BioGaia in
 feeds** — named that way so a dose stirred into a bottle months ago cannot be mistaken for
 one given today.
@@ -206,8 +212,8 @@ strip at the top of the screen; it says when everything is saved.
 **Summary tab, top right: the teal chip marked "The whole story →".** That is the only way
 in — it is not a tab, because a sixth would crowd the five you use at 3am. It adds up every
 entry in the record — nappies and how many had poop, litres of milk, hours
-asleep and the longest unbroken one, time at the breast, millilitres expressed, tummy time
-— and then the things worth reading out to somebody: nappies per day and one every so many
+asleep and the longest unbroken one, time at the breast, millilitres expressed, any tummy
+time from when it was logged — and then the things worth reading out to somebody: nappies per day and one every so many
 hours, how many one-litre cartons the milk comes to, the biggest single feed, the busiest
 night between midnight and 6am, how many days he has spent asleep in total. Underneath,
 weight over time with the gain in grams a day, and a scoreboard of who logged more.
@@ -279,8 +285,8 @@ When a date is changed, the original stays struck out where it was and the corre
 to the new day; both days are pushed, so neither file loses a row.
 
 **Fix can also fill in a number that was never logged.** The amount box appears for any
-kind of entry that takes one, not only for entries that already have one — so a tummy time
-logged with *Just log it* can be given its minutes the next morning, and a pump session
+kind of entry that takes one, not only for entries that already have one — so an old
+tummy time logged without its minutes can still be given them, and a pump session
 logged in a hurry can be given its duration.
 
 Right after you log something a strip appears at the bottom with **Undo** on it, for

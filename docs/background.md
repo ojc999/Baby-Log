@@ -155,15 +155,15 @@ Unchanged from the bot, and checked by the test suite against the committed
 | `ts` | ISO 8601, `+08:00`. Derived from the `Asia/Singapore` zone, not the device's, so an entry made abroad still lands on the right day. Singapore has no daylight saving, so the offset is constant. |
 | `sender` | Who logged it. |
 | `type` | `sleep` · `feed` · `pump` · `nappy` · **`hygiene`** · `measure` · `vomit` · `cry` · `tummy` · `med` · `vax` · `milestone` · `note` · `deleted` |
-| `subtype` | `start`/`end` · `bottle`/`breast`/`formula`/`expressed` · `wet`/`dirty`/`both` · **`bath`/`wipe`/`nails`/`hair`/`cord`/`cream`** · `weight`/`length`/`head`/`temp` · **`hand`/`power`** on a `pump` |
-| `value`, `unit` | Number and `ml`/`min`/`kg`/`cm`/`C`. `null`, not `""`, when absent. |
+| `subtype` | `start`/`end` · `bottle`/`breast`/`formula`/`expressed` · `wet`/`dirty`/`both` · **`bath`/`wipe`/`nails`/`hair`/`cord`/`cream`** · `weight`/`length`/`head`/`temp` · `headup`/`sit` on a `milestone` · **`hand`/`power`** on a `pump` |
+| `value`, `unit` | Number and `ml`/`min`/`sec`/`kg`/`cm`/`C`. `null`, not `""`, when absent. |
 | `note` | Leftover text, or `left`/`right` for a breastfeed side. |
 | `raw` | What was entered — the button's own words, or the typed text. |
 | `msg_id` | **Now a generated id** (`web-<base36>-<random>`), not a Telegram message id. Still the key `data/derived/` rows point at via `from_raw`, so it must stay unique forever. |
 | `dur_min` | **Added for the Pump tab, then retired.** Minutes spent expressing. No longer collected — the minutes that matter beside the volume are his at the breast, not hers at the pump. Kept in the contract and written `null`, so the archive has one shape and the sessions already logged with it keep it. |
 | `ml_l`, `ml_r` | **Added for the Pump tab.** The per-side split of a pump session, left and right. `null` unless it was actually measured. `value` stays the total and is the authoritative figure; these are detail. |
 | `pump_dev` | **Added for the Pump tab.** Which machine: `spectra`, `imani`, or empty for a hand expression. A string, so its absent value is `""`. |
-| `added` | What went into a milk feed: `simeticone`, `vitd`, or the retired `biogaia`, joined with `+` alphabetically where there is more than one. Only `feed/formula`, `feed/expressed` and the retired `feed/bottle` carry one. A string, so its absent value is `""`. |
+| `added` | What went into a milk feed: `simeticone`, or the retired `vitd` and `biogaia`, joined with `+` alphabetically where there is more than one. Only `feed/formula`, `feed/expressed` and the retired `feed/bottle` carry one. A string, so its absent value is `""`. |
 
 **Why the fields were appended, not inserted.** They all went in **after `msg_id`**, so
 anything reading these files by position keeps working, and they are written onto **every**
@@ -423,6 +423,13 @@ the contract; what changed is `CAT_OF`, which decides only which screen an entry
 offered on and filed under. Entries logged before either move read back identically.
 
 ## 7d. Tummy time as its own category
+
+> **Superseded 24 Dec 2026.** It is still done and no longer logged, so the tile, the page
+> and the picker went and *More* took the fourth place in the 2×2. A count of sessions was
+> not telling anyone anything; how long he can hold his head up, or sit, does change, so
+> those are timed milestones under More: `milestone/headup` and `milestone/sit`, in seconds.
+> The old rows are untouched and `RETIRED_UNIT` keeps them correctable. The rest of this
+> section is why it was built as it was.
 
 Promoted out of **More** to a tile of its own. It is logged many times a day, which is
 the line this app draws between a tile and the drawer: tiles are for what happens
@@ -807,6 +814,11 @@ were none at all, so a bot-era bath logged later lost to an earlier app-era one.
 callers now use the one predicate. Not a live bug — the bot has been off for months, so
 every `bath` row is older than every `hygiene/bath` row — but two copies of a rule drift,
 and this pair already had.
+
+> **Vitamin D came off the picker on 24 Dec 2026**, because it is not given in milk any
+> more. `ADD_DAILY` is empty as a result, so nothing on the Summary asks for a daily dose.
+> The feeds that carried it still say so and still count. The paragraphs below describe how
+> it worked and how the next daily addition would.
 
 **Vitamin D went onto the picker BioGaia came off.** It is given in a bottle, so it is an
 addition and not an entry: same field, same chips, same counter. What is different is what
@@ -1232,6 +1244,20 @@ Still **not** verified, and only a real device can:
   on demand, which is not the same as two phones pushing in the same second.
 
 ---
+
+## 9a. One-tap shortcuts on the home screen
+
+Four entries made up most of the tapping, and each took two to four taps: 120 ml of EBM, a
+nappy with no poop, awake, asleep. They now sit in one row above the tiles (`QUICK`).
+
+The amount is fixed at 120 because a shortcut that asks is not a shortcut. The alternative
+was to repeat the last EBM volume, and it was not taken: the button would then change what
+it does from one feed to the next, and a button you must read is slower and easier to get
+wrong in the dark than one that never moves.
+
+Two risks come with removing the picker, and each has a guard. A thumb that bounces would
+log two bottles, so a repeat on the same button inside 1.5 seconds is ignored. And a time
+armed on a category page would silently carry over, so the shortcut passes its own time.
 
 ## 10. If you are changing it
 

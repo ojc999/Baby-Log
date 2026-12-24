@@ -81,7 +81,7 @@ what it is, and lists decisions that look arbitrary and are not.
   repo, where history keeps everything anyway. Do not reuse it for anything narrower: if
   a single entry is wrong, that is what Fix and undo are for.
 - **Never rename or repurpose a field** in the data contract. Add one if you must.
-- **Never widen the seven-day table without measuring it.** It is nine columns at its
+- **Never widen the seven-day table without measuring it.** It is eight columns at its
   widest and `.wrap` scrolls sideways, so an overflow is silent — the page looks fine and
   a column is simply off the edge. Two things buy the room it has: the first column wraps,
   so the `today` marker sits under the date rather than beside it, and the cell padding is
@@ -154,6 +154,17 @@ what it is, and lists decisions that look arbitrary and are not.
   question the other two answer. `feed/bottle` is still labelled, still described and
   still correctable, because the rows logged under it are real and the free-text parser
   still produces it for a bare `60ml`. Removing a button is not removing a kind of row.
+- **Tummy time is retired as a button, not as a row.** Its tile, page and picker are gone; it
+  is done and not logged. `tummy` stays in `LABELS`, `CAT_OF` and the shared parser, and
+  `RETIRED_UNIT` lets Fix still give an old row its minutes. What replaced it is
+  `milestone/headup` and `milestone/sit`, in seconds (`sec`), under More. A bare
+  `milestone` is still words in `note`.
+- **The home shortcuts (`QUICK`) log the moment of the tap and pass it to `add()`
+  themselves.** Left to `stamp()` they would take a `-30` armed on a category page and
+  abandoned, which cannot be seen from the home screen. The 1.5-second guard against a
+  bounced thumb is load-bearing too: with no picker in the way, a double tap is 120 ml he
+  never drank. `quick.test.js` covers both, and that the tiles still start on the first
+  screen of a 375×667 phone. Do not add a fifth without measuring that.
 - **Never add a build step, a framework, or a bundler.** One HTML file, plain
   JavaScript, no dependencies. If something seems to need React, it does not.
 
@@ -246,17 +257,19 @@ more he takes directly the less there is left to express. The field stays in the
 and is written `null`, because removing it would leave the archive with two row shapes and
 would throw away the sessions already logged with it. Do not reuse it for anything else.
 
-`added` is what went into a milk feed. The pickers offer **`simeticone` and `vitd`**;
-`biogaia` was offered and is not any more — first because it was given at bath time rather
-than in a bottle, and now because it is not given at all. Values stay joined with `+` in alphabetical order, so a pair has
+`added` is what went into a milk feed. The pickers offer **`simeticone`** only.
+`biogaia` was offered and is not any more, because it is not given at all; `vitd` came off on
+24 Dec 2026, because it is not given in milk any more. Unlike `biogaia`, real rows carry
+`vitd`, so its label in `ADD_LABEL` is what keeps them readable: do not remove it. Values stay joined with `+` in alphabetical order, so a pair has
 exactly one spelling. A field rather than words in `note`, because "how many feeds had
 simeticone in them" is a question worth being able to answer, and a category kept as prose
 cannot be counted. Only `feed/formula`, `feed/expressed` and the retired `feed/bottle` can
 carry one — there is nothing to stir into a breastfeed.
 
 **An addition's card says something different when the day is empty.** `ADD_DAILY` marks
-the ones given once a day come what may — `vitd` — and only those get a card from midnight,
-amber, reading `not yet`. Simeticone is given when he is windy, so a day without it is not
+the ones given once a day come what may, and only those get a card from midnight, amber,
+reading `not yet`. It is empty since `vitd` was retired: a daily card for something no longer
+given is a false alarm every morning. Simeticone is given when he is windy, so a day without it is not
 a finding and no card appears. The distinction is only about what an absence means. Every
 key in `ADD_DAILY` must still be in `ADDS`, or the card would ask for a dose with no chip
 to log it on; the logic test asserts that.
