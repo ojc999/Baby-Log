@@ -207,6 +207,20 @@ important part:
 Each day becomes one commit, so a long paste takes a minute to finish syncing. Watch the
 strip at the top of the screen; it says when everything is saved.
 
+## The weight chart
+
+**Summary tab, Growth: "Weight against Singapore percentiles →".** It plots every weight
+logged on either phone against the seven lines (3rd to 97th) printed for boys aged 0 to 24
+months in the Singapore Child Health Booklet, with a table of each weighing underneath.
+
+It says which two lines a weight falls between, such as *25th–50th*, and never a single
+figure like "34th": the booklet prints lines, and anything finer would be made up. The lines
+stop at 24 months, and so does the chart.
+
+Ages are counted from his **date of birth**, taken from the weight whose note says *At
+birth*. If there is none, or it is wrong, set the date at the bottom of that screen. It is
+kept on that phone only, and is never written into this public code.
+
 ## The whole story
 
 **Summary tab, top right: the teal chip marked "The whole story →".** That is the only way

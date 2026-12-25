@@ -1259,6 +1259,18 @@ Two risks come with removing the picker, and each has a guard. A thumb that boun
 log two bottles, so a repeat on the same button inside 1.5 seconds is ignored. And a time
 armed on a category page would silently carry over, so the shortcut passes its own time.
 
+## 9b. The weight chart
+
+Behind Summary, Growth, on a screen of its own like the whole story, because it is looked at
+after a weighing and not every day. It reuses `statsLoadAll()`: a chart drawn from only the
+days one phone holds would silently miss the birth weight and the other parent's weighings.
+
+**Why the booklet and not WHO.** He asked for Singapore, and it is the chart the clinic plots
+on. The booklet gives only a drawing, but the PDF draws each line as straight segments with a
+corner at every month, so the figures are exact to the drawing. The 2014 and Dec 2025 editions
+were both measured and agree to a gram. The data is from 2000; that is the booklet's own
+choice, still in print, and the screen says so.
+
 ## 10. If you are changing it
 
 - `CATS` at the top of the script defines the categories and every button. `SHEETS`

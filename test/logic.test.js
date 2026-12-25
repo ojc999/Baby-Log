@@ -5,7 +5,7 @@ const m = html.match(/<script>([\s\S]*)<\/script>/);
 if (!m) { console.error('No <script> block found in index.html'); process.exit(1); }
 const src = m[1];
 // expose internals for testing
-eval(src + '\n;global.__api = {parseMessage, add, undo, entries:()=>entries, setEntries:v=>{entries=v}, dirty:()=>dirty, jsonlFor, mergeForeign, sleepIntervals, daySG, isoSG, hhmm, dur, describe, label, stamp, cfg, setAbs:v=>{absTime=v}, setOff:v=>{offsetMin=v}, CATS, SHEETS, CAT_OF, LABELS, numOrNull, pumpOf, pumpStats, parsePumpNotes, splitTop_, readSession_, dayFromDM_, statsOf, addsJoin, addsSplit, addsWords, takesAdds, ADDS, ADD_DAILY, ADD_SHORT, ADD_WORD, ADD_LABEL, dosesIn, isBath, lastOf, sleepOnDay, milkOf, sgMidnight, isPoo, pooSize, nappiesOf, pooWords, pooCell, unitFor, QUICK, quickLog};');
+eval(src + '\n;global.__api = {parseMessage, add, undo, entries:()=>entries, setEntries:v=>{entries=v}, dirty:()=>dirty, jsonlFor, mergeForeign, sleepIntervals, daySG, isoSG, hhmm, dur, describe, label, stamp, cfg, setAbs:v=>{absTime=v}, setOff:v=>{offsetMin=v}, CATS, SHEETS, CAT_OF, LABELS, numOrNull, pumpOf, pumpStats, parsePumpNotes, splitTop_, readSession_, dayFromDM_, statsOf, addsJoin, addsSplit, addsWords, takesAdds, ADDS, ADD_DAILY, ADD_SHORT, ADD_WORD, ADD_LABEL, dosesIn, isBath, lastOf, sleepOnDay, milkOf, sgMidnight, isPoo, pooSize, nappiesOf, pooWords, pooCell, unitFor, QUICK, quickLog, SG_BOYS_WEIGHT, linesAt, bandOf, birthDay, growthPoints, ageWords};');
 const A = global.__api;
 let fail = 0;
 const t = (n, got, want) => { const ok = String(got) === String(want); if (!ok) fail++;
@@ -93,6 +93,30 @@ A.quickLog(1);
 t('but a different button straight after does log', A.entries().length, 2);
 t('with no value where there is none', A.entries().find(r => r.type === 'nappy').value, null);
 A.setOff(0);
+A.setEntries([]);
+
+console.log('\n--- weight for age ---');
+const G = A.SG_BOYS_WEIGHT;
+t('seven lines, birth to 24 months, a row a month',
+  G.rows.length + ':' + G.rows.every((r, i) => r[0] === i && r.length === G.p.length + 1), '25:true');
+t('every line rises with age and none cross', G.rows.every((r, i) =>
+  r.slice(2).every((v, k) => v > r[k + 1]) &&
+  (!i || r.slice(1).every((v, k) => v > G.rows[i - 1][k + 1]))), true);
+t('the 50th at birth, 6, 12 and 24 months, as printed',
+  [0, 6, 12, 24].map(m => G.rows[m][4]).join(), '3.02,7.76,9.32,11.65');
+t('halfway between two months is halfway between their figures',
+  A.linesAt(G, 6.5)[3].toFixed(3), ((G.rows[6][4] + G.rows[7][4]) / 2).toFixed(3));
+t('past the last month there are no lines, not a guess', A.linesAt(G, 24.1), null);
+t('and so no percentile', A.bandOf(G, 25, 12), '');
+t('a weight on a line belongs to the band above it', A.bandOf(G, 6, 7.76), '50th–75th');
+t('below the lowest line', A.bandOf(G, 6, 6.0), 'below 3rd');
+t('above the highest', A.bandOf(G, 6, 10), 'above 97th');
+A.setEntries([]);
+A.add('measure', 'weight', 3, 'kg', 'At birth.', 'w', Date.parse('2026-01-10T23:50:00+08:00'));
+A.add('measure', 'weight', 4, 'kg', '', 'w', Date.parse('2026-01-24T00:10:00+08:00'));
+t('born on the Singapore day of the weight noted at birth', A.birthDay().day, '2026-01-10');
+t('age counted in whole days, not hours', A.growthPoints('2026-01-10').map(p => p.days).join(), '0,14');
+t('an age reads in weeks at this size', A.ageWords(72), '10 wk 2 d');
 A.setEntries([]);
 
 console.log('\n--- the vomit button sits where you look for it ---');
