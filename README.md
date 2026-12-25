@@ -207,13 +207,14 @@ important part:
 Each day becomes one commit, so a long paste takes a minute to finish syncing. Watch the
 strip at the top of the screen; it says when everything is saved.
 
-## The weight chart
+## The growth charts
 
-**Summary tab, Growth: "Weight against Singapore percentiles →".** It plots every weight
+**Summary tab, Growth: "Weight and height percentiles →".** Two buttons at the top switch
+between weight and height (logged as **Length**, under More). It plots every one
 logged on either phone against the seven lines (3rd to 97th) printed for boys aged 0 to 24
-months in the Singapore Child Health Booklet, with a table of each weighing underneath.
+months in the Singapore Child Health Booklet, with a table of each measurement underneath.
 
-It says which two lines a weight falls between, such as *25th–50th*, and never a single
+It says which two lines a measurement falls between, such as *25th–50th*, and never a single
 figure like "34th": the booklet prints lines, and anything finer would be made up. The lines
 stop at 24 months, and so does the chart.
 

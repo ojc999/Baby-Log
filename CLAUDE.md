@@ -165,12 +165,14 @@ what it is, and lists decisions that look arbitrary and are not.
   bounced thumb is load-bearing too: with no picker in the way, a double tap is 120 ml he
   never drank. `quick.test.js` covers both, and that the tiles still start on the first
   screen of a 375×667 phone. Do not add a fifth without measuring that.
-- **The weight chart names a band, never a percentile.** `SG_BOYS_WEIGHT` holds the seven
-  lines the Child Health Booklet prints (Dec 2025 edition, page 50; 2000 study, National
+- **The growth charts name a band, never a percentile.** `SG_BOYS_WEIGHT` and
+  `SG_BOYS_HEIGHT` hold the seven lines the Child Health Booklet prints (Dec 2025 edition,
+  pages 50 and 49; 2000 study, National
   Healthcare Group Polyclinics), read off the corners of the PDF's own vector lines, one a
   month. No LMS table (the figures an exact percentile needs) was found, so "34th" would be
   invented. Do not swap in WHO figures without saying so on the screen: they are a different
-  population, and `test/logic.test.js` pins four of these. Never write his date of birth in
+  population, and `test/logic.test.js` pins four of each. The screen says height because the booklet does; the entry stays
+  `measure/length`. Never write his date of birth in
   this repo; `birthDay()` finds it on the phone.
 - **A new `cfg` key must be in the `cfg` default object.** `loadAll()` copies back only keys
   it finds there, so a setting missing from it saves, works, and is gone after a reload.

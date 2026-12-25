@@ -5,7 +5,7 @@ const m = html.match(/<script>([\s\S]*)<\/script>/);
 if (!m) { console.error('No <script> block found in index.html'); process.exit(1); }
 const src = m[1];
 // expose internals for testing
-eval(src + '\n;global.__api = {parseMessage, add, undo, entries:()=>entries, setEntries:v=>{entries=v}, dirty:()=>dirty, jsonlFor, mergeForeign, sleepIntervals, daySG, isoSG, hhmm, dur, describe, label, stamp, cfg, setAbs:v=>{absTime=v}, setOff:v=>{offsetMin=v}, CATS, SHEETS, CAT_OF, LABELS, numOrNull, pumpOf, pumpStats, parsePumpNotes, splitTop_, readSession_, dayFromDM_, statsOf, addsJoin, addsSplit, addsWords, takesAdds, ADDS, ADD_DAILY, ADD_SHORT, ADD_WORD, ADD_LABEL, dosesIn, isBath, lastOf, sleepOnDay, milkOf, sgMidnight, isPoo, pooSize, nappiesOf, pooWords, pooCell, unitFor, QUICK, quickLog, SG_BOYS_WEIGHT, linesAt, bandOf, birthDay, growthPoints, ageWords};');
+eval(src + '\n;global.__api = {parseMessage, add, undo, entries:()=>entries, setEntries:v=>{entries=v}, dirty:()=>dirty, jsonlFor, mergeForeign, sleepIntervals, daySG, isoSG, hhmm, dur, describe, label, stamp, cfg, setAbs:v=>{absTime=v}, setOff:v=>{offsetMin=v}, CATS, SHEETS, CAT_OF, LABELS, numOrNull, pumpOf, pumpStats, parsePumpNotes, splitTop_, readSession_, dayFromDM_, statsOf, addsJoin, addsSplit, addsWords, takesAdds, ADDS, ADD_DAILY, ADD_SHORT, ADD_WORD, ADD_LABEL, dosesIn, isBath, lastOf, sleepOnDay, milkOf, sgMidnight, isPoo, pooSize, nappiesOf, pooWords, pooCell, unitFor, QUICK, quickLog, SG_BOYS_WEIGHT, SG_BOYS_HEIGHT, linesAt, bandOf, birthDay, growthPoints, ageWords};');
 const A = global.__api;
 let fail = 0;
 const t = (n, got, want) => { const ok = String(got) === String(want); if (!ok) fail++;
@@ -97,11 +97,15 @@ A.setEntries([]);
 
 console.log('\n--- weight for age ---');
 const G = A.SG_BOYS_WEIGHT;
-t('seven lines, birth to 24 months, a row a month',
-  G.rows.length + ':' + G.rows.every((r, i) => r[0] === i && r.length === G.p.length + 1), '25:true');
-t('every line rises with age and none cross', G.rows.every((r, i) =>
-  r.slice(2).every((v, k) => v > r[k + 1]) &&
-  (!i || r.slice(1).every((v, k) => v > G.rows[i - 1][k + 1]))), true);
+for (const [n, g] of [['weight', G], ['height', A.SG_BOYS_HEIGHT]]) {
+  t(n + ': seven lines, birth to 24 months, a row a month',
+    g.rows.length + ':' + g.rows.every((r, i) => r[0] === i && r.length === g.p.length + 1), '25:true');
+  t(n + ': every line rises with age and none cross', g.rows.every((r, i) =>
+    r.slice(2).every((v, k) => v > r[k + 1]) &&
+    (!i || r.slice(1).every((v, k) => v > g.rows[i - 1][k + 1]))), true);
+}
+t('height on the 50th at birth, 6, 12 and 24 months, as printed',
+  [0, 6, 12, 24].map(m => A.SG_BOYS_HEIGHT.rows[m][4].toFixed(1)).join(), '49.3,67.4,75.1,86.5');
 t('the 50th at birth, 6, 12 and 24 months, as printed',
   [0, 6, 12, 24].map(m => G.rows[m][4]).join(), '3.02,7.76,9.32,11.65');
 t('halfway between two months is halfway between their figures',
@@ -115,7 +119,7 @@ A.setEntries([]);
 A.add('measure', 'weight', 3, 'kg', 'At birth.', 'w', Date.parse('2026-01-10T23:50:00+08:00'));
 A.add('measure', 'weight', 4, 'kg', '', 'w', Date.parse('2026-01-24T00:10:00+08:00'));
 t('born on the Singapore day of the weight noted at birth', A.birthDay().day, '2026-01-10');
-t('age counted in whole days, not hours', A.growthPoints('2026-01-10').map(p => p.days).join(), '0,14');
+t('age counted in whole days, not hours', A.growthPoints('2026-01-10', 'weight').map(p => p.days).join(), '0,14');
 t('an age reads in weeks at this size', A.ageWords(72), '10 wk 2 d');
 A.setEntries([]);
 

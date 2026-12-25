@@ -848,18 +848,19 @@ input[type="number"]::-webkit-inner-spin-button{-webkit-appearance:none;margin:0
     </button>
   </div>
 
-  <!-- ═══════════ WEIGHT CHART ═══════════ reached from Summary, Growth -->
+  <!-- ═══════════ GROWTH CHARTS ═══════════ reached from Summary, Growth -->
   <div class="pane" id="pane-growth" hidden>
     <div class="back">
       <button id="growth-back">&larr; Back</button>
-      <h1>Weight for age</h1>
+      <h1 id="growth-title"></h1>
     </div>
+    <div class="sheet-row" id="growth-kind" style="margin:9px 0"></div>
     <p class="info" id="growth-now"></p>
     <div class="sheet-row" id="growth-span"></div>
     <div id="growth-chart"></div>
     <p class="info" id="growth-src"></p>
 
-    <div class="sect"><h2>Every weight</h2><hr></div>
+    <div class="sect"><h2 id="growth-every"></h2><hr></div>
     <div class="wrap"><table class="week" id="growth-rows"></table></div>
 
     <div class="sect"><h2>Date of birth</h2><hr></div>
@@ -2565,8 +2566,8 @@ function renderSummary() {
         return lcard(LABELS['measure/' + k[0]], r.value + (k[1] === '°C' ? k[1] : ' ' + k[1]),
                      dayShort(daySG(r.ms)), false);
       }).join('') + '</dl>' +
-      (growth.weight ? '<button class="btn quiet" id="go-growth" style="width:100%;margin-top:9px">' +
-                       'Weight against Singapore percentiles &rarr;</button>' : '')
+      (growth.weight || growth.length ? '<button class="btn quiet" id="go-growth" style="width:100%;margin-top:9px">' +
+                       'Weight and height percentiles &rarr;</button>' : '')
     : '<p class="info">No measurements yet. Log one under <b>More</b>.</p>';
 
   renderTimeline();
@@ -2590,7 +2591,7 @@ function renderSummary() {
    rest. A number that is wrong by a week of missing nappies is worse than no number. */
 
 var statsOpen = false;
-var growthOpen = false;     /* the weight chart, which lives behind Summary the same way */
+var growthOpen = false;     /* the growth charts, which live behind Summary the same way */
 var statsBusy = false;
 var statsDone = 0, statsTotal = 0;
 
@@ -2816,7 +2817,7 @@ function renderStats() {
   $('stats-load').textContent = 'Read every day again';
 }
 
-/* ═══════════════════════ weight for age ═══════════════════════ */
+/* ═══════════════════════ weight and height for age ═══════════════════════ */
 
 /* Singapore boys, 0 to 24 months, weight in kg: age in months, then one figure per line in
    `p`. From the Child Health Booklet (Dec 2025 edition, page 50), whose source is the
@@ -2852,11 +2853,49 @@ var SG_BOYS_WEIGHT = { p: [3, 10, 25, 50, 75, 90, 97], rows: [
   [23, 9.36, 9.96, 10.63, 11.46, 12.39, 13.32, 14.36],
   [24, 9.51, 10.12, 10.81, 11.65, 12.60, 13.57, 14.64]
 ] };
+/* The same for height in cm: page 49 of the same booklet, same study, measured the same way
+   from the same two editions, which agree to a hundredth of a centimetre. */
+var SG_BOYS_HEIGHT = { p: [3, 10, 25, 50, 75, 90, 97], rows: [
+  [0, 45.60, 46.78, 47.98, 49.30, 50.63, 51.83, 53.01],
+  [1, 49.82, 51.07, 52.34, 53.74, 55.15, 56.41, 57.66],
+  [2, 53.64, 54.94, 56.26, 57.73, 59.19, 60.51, 61.81],
+  [3, 56.81, 58.15, 59.51, 61.02, 62.53, 63.89, 65.23],
+  [4, 59.28, 60.65, 62.04, 63.58, 65.12, 66.51, 67.88],
+  [5, 61.24, 62.63, 64.05, 65.62, 67.19, 68.61, 70.00],
+  [6, 62.90, 64.32, 65.76, 67.36, 68.96, 70.40, 71.83],
+  [7, 64.36, 65.81, 67.28, 68.91, 70.54, 72.01, 73.46],
+  [8, 65.67, 67.15, 68.65, 70.31, 71.98, 73.47, 74.95],
+  [9, 66.88, 68.39, 69.91, 71.61, 73.30, 74.83, 76.33],
+  [10, 68.00, 69.54, 71.09, 72.82, 74.55, 76.10, 77.63],
+  [11, 69.07, 70.63, 72.21, 73.97, 75.73, 77.31, 78.87],
+  [12, 70.09, 71.68, 73.29, 75.08, 76.87, 78.48, 80.07],
+  [13, 71.07, 72.69, 74.33, 76.15, 77.97, 79.61, 81.23],
+  [14, 72.02, 73.67, 75.34, 77.19, 79.04, 80.71, 82.35],
+  [15, 72.95, 74.63, 76.32, 78.21, 80.09, 81.79, 83.46],
+  [16, 73.87, 75.57, 77.30, 79.21, 81.13, 82.85, 84.56],
+  [17, 74.77, 76.50, 78.25, 80.20, 82.15, 83.90, 85.64],
+  [18, 75.64, 77.40, 79.19, 81.17, 83.15, 84.93, 86.69],
+  [19, 76.49, 78.28, 80.10, 82.11, 84.12, 85.93, 87.72],
+  [20, 77.32, 79.13, 80.98, 83.02, 85.07, 86.91, 88.73],
+  [21, 78.12, 79.96, 81.83, 83.91, 85.99, 87.86, 89.70],
+  [22, 78.89, 80.77, 82.67, 84.78, 86.88, 88.78, 90.66],
+  [23, 79.65, 81.56, 83.48, 85.62, 87.76, 89.69, 91.59],
+  [24, 80.40, 82.33, 84.28, 86.45, 88.63, 90.58, 92.51]
+] };
+/* The two charts. The booklet says height; the entry has always been `measure/length`,
+   because that is how a baby is measured, and the subtype does not change. */
+var GROWTHS = {
+  weight: { sub: 'weight', name: 'Weight', one: 'weight', many: 'weights', unit: 'kg', ref: SG_BOYS_WEIGHT,
+            none: 'No weights logged yet. They go in under <b>More</b> on the Log tab.' },
+  height: { sub: 'length', name: 'Height', one: 'height', many: 'heights', unit: 'cm', ref: SG_BOYS_HEIGHT,
+            none: 'No heights logged yet. They go in as <b>Length</b>, under <b>More</b> on the Log tab.' }
+};
+var growthKind = 'weight';
 var SG_SOURCE = 'Lines are for boys in Singapore, from the ' +
   '<a href="https://www.healthhub.sg/programmes/parent-hub/child-health-booklet" target="_blank" ' +
   'rel="noopener">Child Health Booklet</a> (2000 study, National Healthcare Group ' +
-  'Polyclinics). The 50th is the middle boy: half weigh more, half less. The direction over ' +
-  'several weighings says more than any one dot.';
+  'Polyclinics). The 50th is the middle boy: half are above it, half below. The direction over ' +
+  'several measurements says more than any one dot.';
 
 var growthSpan = 0;                    /* months across; 0 lets his age choose */
 var MONTH_MS = 30.4375 * 86400000;     /* a twelfth of an average year */
@@ -2889,14 +2928,14 @@ function ordinal(n) {
   return n + (t > 10 && t < 14 ? 'th' : u === 1 ? 'st' : u === 2 ? 'nd' : u === 3 ? 'rd' : 'th');
 }
 
-/* Which two lines a weight falls between. Deliberately not "the 34th percentile": the
+/* Which two lines a measurement falls between. Deliberately not "the 34th percentile": the
    source is a printed set of lines, and a figure between two of them would be invented. */
-function bandOf(ref, m, kg) {
+function bandOf(ref, m, v) {
   var l = linesAt(ref, m);
   if (!l) return '';
-  if (kg < l[0]) return 'below ' + ordinal(ref.p[0]);
+  if (v < l[0]) return 'below ' + ordinal(ref.p[0]);
   for (var i = 1; i < l.length; i++) {
-    if (kg < l[i]) return ordinal(ref.p[i - 1]) + '–' + ordinal(ref.p[i]);
+    if (v < l[i]) return ordinal(ref.p[i - 1]) + '–' + ordinal(ref.p[i]);
   }
   return 'above ' + ordinal(ref.p[ref.p.length - 1]);
 }
@@ -2907,33 +2946,35 @@ function ageWords(days) {
   return Math.floor(days / 30.4375 * 10) / 10 + ' mo';
 }
 
-function growthPoints(born) {
+function growthPoints(born, sub) {
   var t0 = msFromIso(born + 'T12:00:00+08:00');
   return live().filter(function (r) {
-    return r.type === 'measure' && r.subtype === 'weight' && r.value;
+    return r.type === 'measure' && r.subtype === sub && r.value;
   }).map(function (r) {
     var days = Math.round((msFromIso(daySG(r.ms) + 'T12:00:00+08:00') - t0) / 86400000);
-    return { ms: r.ms, kg: r.value, days: days, m: days * 86400000 / MONTH_MS };
+    return { ms: r.ms, v: r.value, days: days, m: days * 86400000 / MONTH_MS };
   }).filter(function (p) { return p.days >= 0; });
 }
 
-function growthSvg(ref, pts, span) {
+function growthSvg(kind, pts, span) {
+  var ref = kind.ref;
   var W = 343, H = 330, L = 26, R = 34, T = 10, B = 30;
   var top = ref.rows.filter(function (r) { return r[0] <= span; }).pop();
   var seen = pts.filter(function (p) { return p.m <= span; });
-  var hi = Math.ceil(Math.max.apply(null, [top[top.length - 1]].concat(seen.map(function (p) { return p.kg; }))));
-  var lo = Math.floor(Math.min.apply(null, [ref.rows[0][1]].concat(seen.map(function (p) { return p.kg; }))));
+  var hi = Math.ceil(Math.max.apply(null, [top[top.length - 1]].concat(seen.map(function (p) { return p.v; }))));
+  var lo = Math.floor(Math.min.apply(null, [ref.rows[0][1]].concat(seen.map(function (p) { return p.v; }))));
   function x(m) { return (L + (W - L - R) * m / span).toFixed(1); }
   function y(k) { return (T + (H - T - B) * (hi - k) / (hi - lo)).toFixed(1); }
   var o = '', k, m, step = span > 12 ? 3 : span > 6 ? 2 : 1;
-  for (k = lo; k <= hi; k += (hi - lo > 8 ? 2 : 1)) {
+  var tick = hi - lo > 16 ? 5 : hi - lo > 8 ? 2 : 1;
+  for (k = Math.ceil(lo / tick) * tick; k <= hi; k += tick) {
     o += '<line class="grid" x1="' + L + '" x2="' + (W - R) + '" y1="' + y(k) + '" y2="' + y(k) + '"/>' +
          '<text x="' + (L - 5) + '" y="' + (Number(y(k)) + 3.5) + '" text-anchor="end">' + k + '</text>';
   }
   for (m = 0; m <= span; m += step) {
     o += '<text x="' + x(m) + '" y="' + (H - B + 14) + '" text-anchor="middle">' + m + '</text>';
   }
-  o += '<text x="' + x(span / 2) + '" y="' + (H - 3) + '" text-anchor="middle">age in months, weight in kg</text>';
+  o += '<text x="' + x(span / 2) + '" y="' + (H - 3) + '" text-anchor="middle">age in months, ' + kind.one + ' in ' + kind.unit + '</text>';
   var end = linesAt(ref, span);
   ref.p.forEach(function (p, i) {
     var line = ref.rows.filter(function (r) { return r[0] < span; })
@@ -2944,22 +2985,28 @@ function growthSvg(ref, pts, span) {
   });
   if (seen.length > 1) {
     o += '<polyline class="his" points="' +
-         seen.map(function (p) { return x(p.m) + ',' + y(p.kg); }).join(' ') + '"/>';
+         seen.map(function (p) { return x(p.m) + ',' + y(p.v); }).join(' ') + '"/>';
   }
   seen.forEach(function (p) {
-    o += '<circle class="dot" cx="' + x(p.m) + '" cy="' + y(p.kg) + '" r="4"/>';
+    o += '<circle class="dot" cx="' + x(p.m) + '" cy="' + y(p.v) + '" r="4"/>';
   });
   return '<svg class="gchart" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' +
-         'His weights against the percentile lines for boys. The same figures are in the table below.">' +
+         'His ' + kind.many + ' against the percentile lines for boys. The same figures are in the table below.">' +
          o + '</svg>';
 }
 
 function renderGrowth() {
-  var ref = SG_BOYS_WEIGHT, born = birthDay();
+  var kind = GROWTHS[growthKind], ref = kind.ref, born = birthDay();
+  $('growth-title').textContent = kind.name + ' for age';
+  $('growth-every').textContent = 'Every ' + kind.one;
+  $('growth-kind').innerHTML = Object.keys(GROWTHS).map(function (k) {
+    return '<button class="chip" data-gkind="' + k + '" aria-pressed="' + (k === growthKind) + '">' +
+           GROWTHS[k].name + '</button>';
+  }).join('');
   $('growth-dob').value = born ? born.day : '';
   $('growth-dob').max = daySG(Date.now());
   $('growth-dobnote').textContent = !born
-    ? 'The chart needs this to turn each weighing into an age. It is kept on this phone only.'
+    ? 'The chart needs this to turn each measurement into an age. It is kept on this phone only.'
     : born.from === 'row'
       ? 'Taken from the weight noted “at birth”. Change it here if it is wrong.'
       : 'Typed on this phone, and kept on this phone only.';
@@ -2969,35 +3016,35 @@ function renderGrowth() {
     $('growth-now').textContent = statsBusy ? 'Reading the repo…' : 'Fill in his date of birth below to draw the chart.';
     return;
   }
-  var pts = growthPoints(born.day), last = pts[pts.length - 1];
+  var pts = growthPoints(born.day, kind.sub), last = pts[pts.length - 1];
   var lastRef = ref.rows[ref.rows.length - 1][0];
   var auto = [6, 12, 24].filter(function (n) { return !last || n >= last.m + 0.5; })[0] || lastRef;
   var span = growthSpan || auto;
   $('growth-span').innerHTML = [6, 12, 24].map(function (n) {
     return '<button class="chip" data-gspan="' + n + '" aria-pressed="' + (n === span) + '">' + n + ' months</button>';
   }).join('');
-  var band = last ? bandOf(ref, last.m, last.kg) : '';
+  var band = last ? bandOf(ref, last.m, last.v) : '';
   $('growth-now').innerHTML = last
-    ? 'Latest: <b>' + last.kg + ' kg</b> on ' + esc(dayLabel(daySG(last.ms))) + ', at ' +
+    ? 'Latest: <b>' + last.v + ' ' + kind.unit + '</b> on ' + esc(dayLabel(daySG(last.ms))) + ', at ' +
       ageWords(last.days) + (band ? ' — <b>' + band + ' percentile</b>.'
         : '. These percentile lines stop at ' + lastRef + ' months, so it is not placed on them.')
-    : 'No weights logged yet. They go in under <b>More</b> on the Log tab.';
-  $('growth-chart').innerHTML = growthSvg(ref, pts, span);
+    : kind.none;
+  $('growth-chart').innerHTML = growthSvg(kind, pts, span);
   $('growth-src').innerHTML = SG_SOURCE;
-  $('growth-rows').innerHTML = '<tr><th>Date</th><th>Age</th><th>kg</th><th>Percentile</th></tr>' +
+  $('growth-rows').innerHTML = '<tr><th>Date</th><th>Age</th><th>' + kind.unit + '</th><th>Percentile</th></tr>' +
     pts.slice().reverse().map(function (p) {
       return '<tr><td>' + dayShort(daySG(p.ms)) + '</td><td>' + ageWords(p.days) + '</td><td>' +
-             p.kg + '</td><td>' + (bandOf(ref, p.m, p.kg) || '—') + '</td></tr>';
+             p.v + '</td><td>' + (bandOf(ref, p.m, p.v) || '—') + '</td></tr>';
     }).join('');
   var held = {}, missing;
   live().forEach(function (r) { held[daySG(r.ms)] = true; });
   missing = (repoDays || []).filter(function (d) { return !held[d]; }).length;
   $('growth-note').innerHTML = statsBusy
-    ? 'Reading the repo, so older weights may still appear.'
+    ? 'Reading the repo, so older ' + kind.many + ' may still appear.'
     : !(repoDays || []).length        /* never read, or the read failed */
-      ? 'It has not managed to check the repo, so weights logged elsewhere may be missing.'
+      ? 'It has not managed to check the repo, so ' + kind.many + ' logged elsewhere may be missing.'
       : missing ? '<b>' + plural(missing, 'day') + ' in the repo could not be counted here</b>, ' +
-                  'so a weight may be missing.' : '';
+                  'so a ' + kind.one + ' may be missing.' : '';
 }
 
 /* Pull every day the repo has, so the totals are the whole record rather than the last
@@ -4446,9 +4493,15 @@ $('sum-growth').addEventListener('click', function (e) {
   growthOpen = true;
   show('sum');
   $('pane-growth').scrollTop = 0;
-  statsLoadAll(false);        /* every weight, both phones, not just the recent days */
+  statsLoadAll(false);        /* every measurement, both phones, not just the recent days */
 });
 $('growth-back').addEventListener('click', function () { growthOpen = false; show('sum'); });
+$('growth-kind').addEventListener('click', function (e) {
+  var b = e.target.closest('[data-gkind]');
+  if (!b) return;
+  growthKind = b.dataset.gkind;
+  renderGrowth();
+});
 $('growth-span').addEventListener('click', function (e) {
   var b = e.target.closest('[data-gspan]');
   if (!b) return;

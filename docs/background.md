@@ -1259,7 +1259,10 @@ Two risks come with removing the picker, and each has a guard. A thumb that boun
 log two bottles, so a repeat on the same button inside 1.5 seconds is ignored. And a time
 armed on a category page would silently carry over, so the shortcut passes its own time.
 
-## 9b. The weight chart
+## 9b. The growth charts
+
+Weight came first and height the same day, on one screen with a switch (`GROWTHS`). A third,
+such as head circumference (page 48 of the booklet), is another table and another entry there.
 
 Behind Summary, Growth, on a screen of its own like the whole story, because it is looked at
 after a weighing and not every day. It reuses `statsLoadAll()`: a chart drawn from only the

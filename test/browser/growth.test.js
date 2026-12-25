@@ -1,4 +1,4 @@
-// The weight chart behind Summary, Growth. What can go wrong is not the drawing but what it
+// The weight and height charts behind Summary, Growth. What can go wrong is not the drawing but what it
 // stands on: an age counted from the wrong day, a weighing that never arrived from the repo,
 // a dot plotted off its line, or a percentile more exact than the source it came from.
 const { chromium } = require('playwright');
@@ -14,13 +14,14 @@ const NOW=new Date('2026-04-20T06:00:00Z');
 let fail=0;
 const t=(n,got,want)=>{const ok=String(got)===String(want);if(!ok)fail++;
   console.log((ok?'ok   ':'FAIL ')+n+' -> '+got+(ok?'':'   expected: '+want));};
-const row=(ts,kg,note)=>({ts,sender:'Des',type:'measure',subtype:'weight',value:kg,unit:'kg',
-  note:note||'',raw:'weight',msg_id:'w'+ts,dur_min:null,ml_l:null,ml_r:null,pump_dev:'',added:''});
+const row=(ts,v,note,sub)=>({ts,sender:'Des',type:'measure',subtype:sub||'weight',value:v,unit:sub?'cm':'kg',
+  note:note||'',raw:'weight',msg_id:(sub||'w')+ts,dur_min:null,ml_l:null,ml_r:null,pump_dev:'',added:''});
 // Synthetic. The birth weight is only in the repo, in a file neither phone wrote.
 const REPO={
-  'data/events/2026-01-10/dictated.jsonl':[row('2026-01-10T08:00:00+08:00',3.0,'At birth.')],
+  'data/events/2026-01-10/dictated.jsonl':[row('2026-01-10T08:00:00+08:00',3.0,'At birth.'),row('2026-01-10T08:00:00+08:00',50,'At birth.','length')],
   'data/events/2026-02-10/simon.jsonl':[row('2026-02-10T10:00:00+08:00',4.2)]};
-const HERE=[row('2026-03-10T10:00:00+08:00',5.3),row('2026-04-10T10:00:00+08:00',6.24)];
+const HERE=[row('2026-03-10T10:00:00+08:00',5.3),row('2026-04-10T10:00:00+08:00',6.24),
+  row('2026-04-10T10:05:00+08:00',60,'','length')];
 
 async function open_(b,o){
   const ctx=await b.newContext({viewport:{width:o.w||393,height:o.h||852},isMobile:true,hasTouch:true,
@@ -76,13 +77,30 @@ const table=p=>p.evaluate(()=>[...document.querySelectorAll('#growth-rows tr')].
       labels:[...document.querySelectorAll('.gchart text')].map(x=>x.textContent).filter(x=>/^\d+(th|rd)$/.test(x)).join()};});
   t('seven lines, labelled', g.lines+':'+g.labels, '7:3rd,10th,25th,50th,75th,90th,97th');
   t('a dot for each weighing', g.dots, 4);
-  const want=await page.evaluate(()=>growthPoints(birthDay().day).map(p=>linesAt(SG_BOYS_WEIGHT,p.m).filter(k=>k<p.kg).length).join());
+  const want=await page.evaluate(()=>growthPoints(birthDay().day,'weight').map(p=>linesAt(SG_BOYS_WEIGHT,p.m).filter(k=>k<p.v).length).join());
   t('and each dot sits between the lines the table names', g.above, want);
   t('it opens on six months at this age', await page.getAttribute('[data-gspan="6"]','aria-pressed'), 'true');
   await page.screenshot({path:`${SHOTS}/growth-393.png`});
   await page.click('[data-gspan="24"]'); await page.waitForTimeout(150);
   t('and can be widened', await page.getAttribute('[data-gspan="24"]','aria-pressed'), 'true');
   await page.screenshot({path:`${SHOTS}/growth-24.png`});
+
+  console.log('--- height, on the same screen ---');
+  await page.click('[data-gspan="6"]');
+  await page.click('[data-gkind="height"]'); await page.waitForTimeout(150);
+  rows=await table(page); console.log('   ',JSON.stringify(rows));
+  t('heights only, no weight among them', rows.join(' / '), '10 Apr|12 wk 6 d|60|25th–50th / 10 Jan|0 days|50|50th–75th');
+  t('titled, and in centimetres', await page.evaluate(()=>$('growth-title').textContent+'|'+
+     /height in cm/.test(document.querySelector('.gchart').textContent)+'|'+/60 cm/.test($('growth-now').textContent)), 'Height for age|true|true');
+  t('nothing on the screen still says weight', await page.evaluate(()=>
+     ['growth-now','growth-chart','growth-every','growth-src','growth-note'].some(i=>/weigh|kg/i.test($(i).textContent))), false);
+  await page.screenshot({path:`${SHOTS}/growth-height.png`});
+  await page.click('[data-gspan="24"]'); await page.waitForTimeout(150);
+  t('labels still apart at 24 months', await page.evaluate(()=>{
+     const ys=[...document.querySelectorAll('.gchart text')].filter(x=>/^\d+(th|rd)$/.test(x.textContent)).map(x=>x.getBoundingClientRect().top).sort((a,b)=>a-b);
+     return Math.min(...ys.slice(1).map((y,i)=>y-ys[i]))>=10;}), true);
+  await page.click('[data-gkind="weight"]'); await page.waitForTimeout(150);
+  t('and back to weight', (await table(page)).length, 4);
 
   console.log('--- the date of birth can be put right ---');
   await page.fill('#growth-dob','2026-01-12'); await page.waitForTimeout(200);
