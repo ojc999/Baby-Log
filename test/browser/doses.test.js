@@ -349,17 +349,14 @@ async function open_(b, rows, width) {
        .replace(/^$/,'none missing'), 'none missing');
   t('and names nothing it does not offer', /BioGaia|vitamin D/i.test(hint), false);
 
-  console.log('--- BioGaia is gone from the app, and a bath is just a bath ---');
+  console.log('--- BioGaia is gone from the app, and undo still works ---');
   await page.click('#tab-log'); await page.waitForTimeout(300);
   await page.click('[data-go="more"]'); await page.waitForTimeout(400);
   t('no button for it under More',
      await page.isVisible('[data-ev="med:biogaia"]'), false);
-  await page.evaluate(()=>{const b=[...document.querySelectorAll('#cat-body [data-ev]')]
-    .find(e=>e.dataset.ev==='hygiene:bath'); b.click();});
-  await page.waitForTimeout(500);
-  const tx = (await page.textContent('#toast-txt')||'').replace(/\s+/g,' ');
-  t('logging a bath no longer asks for it', /BioGaia/.test(tx), false);
-  t('it just says the bath was logged', /Bath at \d\d:\d\d/.test(tx), true);
+  t('nor one for a bath', await page.locator('[data-ev^="hygiene"]').count(), 0);
+  await page.click('#cat-back'); await page.click('[data-go="nappy"]');
+  await page.click('[data-ev="nappy:none"]'); await page.waitForTimeout(500);
   // The toast's third shape went with the reminder. Undo is the only button it has again,
   // and that is the one that must not have broken on the way out.
   t('and the button is Undo again', (await page.textContent('#toast-act')).trim(), 'Undo');

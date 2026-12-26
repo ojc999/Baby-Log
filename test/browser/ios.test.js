@@ -92,7 +92,7 @@ async function run(engineName, deviceName, label, insets) {
      geom.overscroll, 'contain');
 
   // native control styling: Safari overrides these unless appearance is stripped
-  await page.click('#tab-book'); await page.waitForTimeout(500);
+  await page.click('#tab-sum'); await page.waitForTimeout(300); await page.click('#older > summary'); await page.waitForTimeout(300);
   const ctrl = await page.evaluate(()=>{
     const g=id=>{const e=document.getElementById(id); if(!e) return null;
       const cs=getComputedStyle(e); const r=e.getBoundingClientRect();

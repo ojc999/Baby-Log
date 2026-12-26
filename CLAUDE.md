@@ -39,12 +39,13 @@ what it is, and lists decisions that look arbitrary and are not.
   it is marked with a `*`, and the screen says the day's time at the breast is an
   undercount. That figure is load-bearing on the Pump tab — it is what explains a low
   expressing day — so guessing at it would make wrong the comparison the tab exists for.
-- **Never invent a number the notebook does not have.** The notes reader fills in nothing.
-  It places a session in the day when no time was written, and then says `time not
-  recorded` on the entry, because a timestamp has to exist for the row to be filed at all.
-  Everything else it cannot read with confidence — an ambiguous `23/41mL`, a left/right
-  split, a duration — it leaves empty and names on the screen as unread. A wrong side is
-  worse than no side.
+- **Never invent a number the record does not have.** An unrecorded left/right split, time or
+  size stays empty and is named on the screen. A wrong side is worse than no side.
+- **Never average days that were not fully logged.** Nappies a day counts from the day after
+  the first `nappy/none`, because only poops were logged before that. Sleep averages leave
+  out today and any day with an unpaired entry. Every average names how many days it used.
+- **Never store the time since the last pump or latch.** `sinceWords()` works it out from the
+  rows each time, so it follows a correction. Words in a note would not.
 - **Never total a subset without saying so.** The whole-story screen adds up what this
   phone holds, which is not what the repo holds. It names the days it counted, says how
   many more are in the repo, and offers to fetch them. A lifetime total that is quietly
@@ -137,9 +138,7 @@ what it is, and lists decisions that look arbitrary and are not.
   at this age every nappy is wet, so "wet" was news about nothing. `wet`, `dirty` and
   `both` are **retired, not deleted** — still labelled, still counted as nappy changes,
   still counted as poops where they had poop, still correctable. The free-text parser is
-  shared with the retired Telegram bot and still produces them, which is why the Nappies
-  page's free-text hint still reads `pee · poo · both`: it says what the parser can
-  actually do.
+  shared with the retired Telegram bot and still produces them.
 - **Never give a poop a size nobody recorded.** `pooSize()` returns `''` for `dirty` and
   `both`, and the screens say so: the card reads `1 not sized` and the table marks the day
   with a `?`. A day whose poops were all logged before the buttons asked reads as the
@@ -154,6 +153,10 @@ what it is, and lists decisions that look arbitrary and are not.
   question the other two answer. `feed/bottle` is still labelled, still described and
   still correctable, because the rows logged under it are real and the free-text parser
   still produces it for a bare `60ml`. Removing a button is not removing a kind of row.
+- **Washing, Unsettled, Expressed on the Feed page, and pump *how* (`hand`, `power`) are
+  retired the same way** (26 Dec 2026). No button, rows untouched. The free-text box is on
+  More only, and is still the shared parser.
+- **The Baby tab must not carry his name.** The repo and the site are public.
 - **Tummy time is retired as a button, not as a row.** Its tile, page and picker are gone; it
   is done and not logged. `tummy` stays in `LABELS`, `CAT_OF` and the shared parser, and
   `RETIRED_UNIT` lets Fix still give an old row its minutes. What replaced it is
@@ -214,7 +217,7 @@ what it is, and lists decisions that look arbitrary and are not.
   entry to `04:30`, which the app correctly refuses between midnight and 04:30 because it
   has not happened yet. Both failed every night and passed every morning. Derive the time
   from the page's own clock — `earlier()` in those two files — or pin the clock with
-  `page.clock.install`, as the Book, Pump and edit tests do.
+  `page.clock.install`, as the book, pump and edit tests do.
 - **iPhones run WebKit, and every other test here runs Chromium.** They differ on exactly
   what a phone app lives on: native form controls, safe areas, rubber-band scrolling.
   `test/browser/ios.test.js` runs the real engine, and the same checks on Chromium so an

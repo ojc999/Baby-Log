@@ -5,7 +5,7 @@ const m = html.match(/<script>([\s\S]*)<\/script>/);
 if (!m) { console.error('No <script> block found in index.html'); process.exit(1); }
 const src = m[1];
 // expose internals for testing
-eval(src + '\n;global.__api = {parseMessage, add, undo, entries:()=>entries, setEntries:v=>{entries=v}, dirty:()=>dirty, jsonlFor, mergeForeign, sleepIntervals, daySG, isoSG, hhmm, dur, describe, label, stamp, cfg, setAbs:v=>{absTime=v}, setOff:v=>{offsetMin=v}, CATS, SHEETS, CAT_OF, LABELS, numOrNull, pumpOf, pumpStats, parsePumpNotes, splitTop_, readSession_, dayFromDM_, statsOf, addsJoin, addsSplit, addsWords, takesAdds, ADDS, ADD_DAILY, ADD_SHORT, ADD_WORD, ADD_LABEL, dosesIn, isBath, lastOf, sleepOnDay, milkOf, sgMidnight, isPoo, pooSize, nappiesOf, pooWords, pooCell, unitFor, QUICK, quickLog, SG_BOYS_WEIGHT, SG_BOYS_HEIGHT, linesAt, bandOf, birthDay, growthPoints, ageWords, MILES, CHECKS, milesNow, tickMilestone, ageDays, ageWeeks, ageMonths, addMonths, MS_UNSURE};');
+eval(src + '\n;global.__api = {parseMessage, add, undo, entries:()=>entries, setEntries:v=>{entries=v}, dirty:()=>dirty, jsonlFor, mergeForeign, sleepIntervals, daySG, isoSG, hhmm, dur, describe, label, stamp, cfg, setAbs:v=>{absTime=v}, setOff:v=>{offsetMin=v}, CATS, SHEETS, CAT_OF, LABELS, numOrNull, pumpOf, pumpStats, sinceWords, sleepWithin, statsOf, addsJoin, addsSplit, addsWords, takesAdds, ADDS, ADD_DAILY, ADD_SHORT, ADD_WORD, ADD_LABEL, dosesIn, isBath, lastOf, sleepOnDay, milkOf, sgMidnight, isPoo, pooSize, nappiesOf, pooWords, pooCell, unitFor, QUICK, quickLog, SG_BOYS_WEIGHT, SG_BOYS_HEIGHT, linesAt, bandOf, birthDay, growthPoints, ageWords, MILES, CHECKS, milesNow, tickMilestone, ageDays, ageWeeks, ageMonths, addMonths, MS_UNSURE};');
 const A = global.__api;
 let fail = 0;
 const t = (n, got, want) => { const ok = String(got) === String(want); if (!ok) fail++;
@@ -176,23 +176,25 @@ console.log('\n--- the vomit button sits where you look for it ---');
 (function () {
   var g = A.CATS.feed.groups;
   var vomitAt = g.findIndex(x => x.items.some(i => i.t === 'vomit'));
-  var pumpAt  = g.findIndex(x => x.items.some(i => i.sheet === 'pump'));
   t('it is on the Feed screen', vomitAt > -1, true);
-  t('directly after the feed buttons, not below Mum', vomitAt < pumpAt, true);
   t('and full width', g[vomitAt].cols, 1);
   t('it logs its own type, never a feed',
     A.describe({type:'vomit',subtype:'',value:null,unit:'',note:''}), 'Vomit');
   t('which is filed under Feed for reading back', A.CAT_OF.vomit, 'feed');
 })();
 
-console.log('\n--- hygiene lives inside More ---');
-t('it is no longer a category of its own', !!A.CATS.hygiene, false);
-t('its entries route to More', A.CAT_OF.hygiene, 'more');
-t("the bot's old bath type goes there too", A.CAT_OF.bath, 'more');
-t('and its buttons are offered inside More',
-  JSON.stringify(A.CATS.more.groups).indexOf('hygiene') > -1, true);
-t('all six survived the move',
-  JSON.stringify(A.CATS.more.groups).match(/"t":"hygiene"/g).length, 6);
+console.log('\n--- buttons taken off, rows still readable ---');
+const cats = JSON.stringify(A.CATS);
+t('no washing, unsettled or expressing buttons on any page', /hygiene|bath|"cry"|"pump"/.test(cats), false);
+t('nor pickers for them', ['cry','pump'].some(k => A.SHEETS[k]), false);
+t('washing already logged still files under More', A.CAT_OF.hygiene + A.CAT_OF.bath, 'moremore');
+t('and reads back', A.describe({type:'hygiene',subtype:'nails',value:null,unit:'',note:''}), 'Nails cut');
+t('a hand expression still reads back',
+  A.describe({type:'pump',subtype:'hand',value:12,unit:'ml',note:''}), 'Hand expressed 12 ml');
+t('a pump row can still be corrected', A.unitFor({type:'pump',subtype:'',unit:''}), 'ml');
+t('and an unsettled one', A.unitFor({type:'cry',subtype:'',unit:''}), 'min');
+t('free text is offered on one page only', Object.keys(A.CATS).filter(k => A.CATS[k].free).join(), 'more');
+t('the milk pickers can reach 125 ml', [A.SHEETS.formula.step, A.SHEETS.expressed.step].join(), '5,5');
 
 console.log('\n--- the four tiles on the home screen ---');
 t('three categories plus More', Object.keys(A.CATS).join(','), 'sleep,feed,nappy,more');
@@ -329,115 +331,41 @@ t('and the untimed one is flagged rather than treated as zero', st.untimedLatch,
 t('how long she spent at the pump is not among the figures', 'mins' in st, false);
 t('a day with nothing is empty, not an error', A.pumpStats('2026-10-30').n, 0);
 
-console.log('\n--- reading up a page of notes ---');
-// Synthetic lines in the shape the notebook is written in. Not real records.
-const NOW = Date.parse('2026-10-31T18:00:00+08:00');
+console.log('\n--- time since the last pump and the last latch ---');
+const at = x => Date.parse('2026-10-20T' + x + ':00+08:00');
 A.setEntries([]);
-const r1 = A.parsePumpNotes('3 Oct: 12mL hand expression', NOW);
-t('one day read', r1.days.length, 1);
-t('the year is this one', r1.days[0].day, '2026-10-03');
-t('hand expression is read as such', r1.days[0].sessions[0].how, 'hand');
-t('and its volume', r1.days[0].sessions[0].ml, 12);
+A.add('pump', '', 50, 'ml', '', 'p', at('06:00'), {});
+A.add('feed', 'breast', 10, 'min', 'left', 'b', at('08:30'), {});
+t('both, counted back from the session', A.sinceWords(at('09:05')), '3h 5m after pump · 35m after latch (left)');
+t('an entry at the same minute is not before it', A.sinceWords(at('06:00')), '');
+t('a feed later than the session is ignored', A.sinceWords(at('08:00')), '2h 0m after pump');
+t('more than half a day back is not claimed', A.sinceWords(at('20:31')), '');
 
-const r2 = A.parsePumpNotes('4 Oct: 11mL x2 pump', NOW);
-t('"x2" is two pumps in the sitting', r2.days[0].sessions[0].pumps, 2);
-t('and twice the volume', r2.days[0].sessions[0].ml, 22);
-
-const r3 = A.parsePumpNotes('5 Oct: 22mL pump (no overnight latch), 33mL (power pump after latching)', NOW);
-t('a comma outside brackets splits sessions', r3.days[0].sessions.length, 2);
-t('the day total adds up', r3.days[0].ml, 55);
-t('power pump is read from inside the bracket', r3.days[0].sessions[1].how, 'power');
-
-const r4 = A.parsePumpNotes('6 Oct: 44mL (2h after feed, 7mL from hand expression)', NOW);
-t('a comma inside brackets does not', r4.days[0].sessions.length, 1);
-t('a volume inside the bracket is not added to the session', r4.days[0].sessions[0].ml, 44);
-t('and does not make it a hand expression', r4.days[0].sessions[0].how, '');
-t('the bracket is kept as the note', /7mL from hand expression/.test(r4.days[0].sessions[0].note), true);
-t('and the whole line is kept as raw',
-  r4.days[0].sessions[0].raw, '44mL (2h after feed, 7mL from hand expression)');
-
-const r5 = A.parsePumpNotes('7 Oct: 21mL + 13mL + 6mL (2h after latching, 11/10mL, 6/7mL, 3/3mL)', NOW);
-t('several volumes in one sitting are one session', r5.days[0].sessions.length, 1);
-t('summed', r5.days[0].sessions[0].ml, 40);
-t('and counted', r5.days[0].sessions[0].pumps, 3);
-// one pair per pump, each adding up to its own pump, so the sides account for the sitting
-t('left is the sum of the first of each pair', r5.days[0].sessions[0].ml_l, 20);
-t('and right the second', r5.days[0].sessions[0].ml_r, 20);
-
-console.log('\n--- the side split is taken only when it accounts for the session ---');
-const s1 = A.parsePumpNotes('18 Oct: 61mL (2h after latch, 28/33mL)', NOW).days[0].sessions[0];
-t('a single pair that adds up is read as left then right', s1.ml_l + '/' + s1.ml_r, '28/33');
-const s2 = A.parsePumpNotes('19 Oct: 71mL (3h after pump, 26/40mL, 5mL from hand expression)', NOW).days[0].sessions[0];
-t('a pair that leaves millilitres unaccounted for records no side', s2.ml_l, null);
-t('and the session total is still right', s2.ml, 71);
-const s3 = A.parsePumpNotes('20 Oct: 66mL + 16mL + 6mL (4h, 36/30mL, 6/10mL, 6mL hand expression)', NOW).days[0].sessions[0];
-t('one pair short of the pumps records no side', s3.ml_l, null);
-const s4 = A.parsePumpNotes('21 Oct: 41mL (2h after feed, 9mL from hand expression)', NOW).days[0].sessions[0];
-t('no pair at all records no side', s4.ml_l, null);
-
-console.log('\n--- which machine ---');
-t('an ordinary pump is taken as the Spectra, as she said to assume',
-  A.parsePumpNotes('22 Oct: 51mL pump', NOW).days[0].sessions[0].kit, 'spectra');
-t('a line naming the other one is read',
-  A.parsePumpNotes('23 Oct: 51mL pump (on the Imani)', NOW).days[0].sessions[0].kit, 'imani');
-t('a hand expression names no machine',
-  A.parsePumpNotes('24 Oct: 7mL hand expression', NOW).days[0].sessions[0].kit, '');
-t('a power pump is still a machine', 
-  A.parsePumpNotes('25 Oct: 31mL (power pump after latch)', NOW).days[0].sessions[0].kit, 'spectra');
-
-const r6 = A.parsePumpNotes('8 Oct: 23/41mL (2h after latch, 11/30mL)', NOW);
-t('an ambiguous reading before the bracket is left unread', r6.days[0].sessions.length, 0);
-t('and reported as unread rather than dropped', r6.days[0].unread.length, 1);
-
-const r7 = A.parsePumpNotes('9 Oct: 51mL (3h after pump at 4am), 27mL (power pump)', NOW);
-t('a stated time with am/pm is used', A.hhmm(r7.days[0].sessions[0].ms), '04:00');
-t('and is not marked as placed', !!r7.days[0].sessions[0].guessed, false);
-t('one with no time is placed and says so', !!r7.days[0].sessions[1].guessed, true);
-t('sessions come out in time order', r7.days[0].sessions[0].ms < r7.days[0].sessions[1].ms, true);
-
-const r8 = A.parsePumpNotes('10 Oct: 19mL pump (after 6+h from last feed, 19mm flanges)', NOW);
-t('a number that is not a time is not read as one', !!r8.days[0].sessions[0].guessed, true);
-
-const r9 = A.parsePumpNotes('Breastfeeding\n11 Oct: 31mL pump,\n17mL pump (power pump after latch)', NOW);
-t('a wrapped line belongs to the day above it', r9.days[0].sessions.length, 2);
-t('a heading is reported as not a day', r9.unread.length, 1);
-t('and does not become an entry', r9.days.length, 1);
-
-const r10 = A.parsePumpNotes('32 Foo: 10mL pump', NOW);
-t('a line with no readable date is unread', r10.unread.length, 1);
-t('and makes no day', r10.days.length, 0);
-
-const r11 = A.parsePumpNotes('25 Dec: 10mL pump', NOW);
-t('a date later in this year belongs to last year', r11.days[0].day, '2025-12-25');
-
-const r12 = A.parsePumpNotes('31 Oct: 15mL pump, 15mL pump, 15mL pump, 15mL pump', NOW);
-t('placed times never land in the future',
-  r12.days[0].sessions.every(s => s.ms <= NOW), true);
-
-const r14 = A.parsePumpNotes('12 Oct: 18mL pump | midnight latch without top up', NOW);
-t('words after the volume are kept when there is no bracket',
-  r14.days[0].sessions[0].note, 'midnight latch without top up');
-t('and the method word is not repeated in them', /pump/.test(r14.days[0].sessions[0].note), false);
-
-const r15 = A.parsePumpNotes('13 Oct: 29mL (at 11.30pm) | 2 daytime latches', NOW);
-t('text after the bracket closes is kept too',
-  r15.days[0].sessions[0].note, 'at 11.30pm · 2 daytime latches');
-t('and no stray bracket comes with it', /\)/.test(r15.days[0].sessions[0].note), false);
-t('the time in it is still read', A.hhmm(r15.days[0].sessions[0].ms), '23:30');
-
-const r16 = A.parsePumpNotes('14 Oct: 33mL (2h after latch, 18/15mL. 44mL after power pumping)', NOW);
-t('a volume left in the note is flagged for checking', r16.days[0].sessions[0].stray, '44 ml');
-t('but the session that was read is still saved', r16.days[0].sessions[0].ml, 33);
-const r17 = A.parsePumpNotes('15 Oct: 36mL (2h after feed, 7mL from hand expression)', NOW);
-t('a few ml of hand expression inside a pump is not flagged', r17.days[0].sessions[0].stray, '');
-const r18 = A.parsePumpNotes('16 Oct: 41mL (2h after latch, 19/22mL)', NOW);
-t('neither is half of a left/right split', r18.days[0].sessions[0].stray, '');
-
+console.log('\n--- the daily rates use only days that were fully logged ---');
 A.setEntries([]);
-A.add('pump', '', 50, 'ml', '', 'p', Date.parse('2026-10-20T10:00:00+08:00'), {});
-const r13 = A.parsePumpNotes('20 Oct: 60mL pump\n21 Oct: 70mL pump', NOW);
-t('a day that already has sessions is marked as such', r13.days[0].had, 1);
-t('and one that does not, is not', r13.days[1].had, 0);
+{ const D = 86400000, now = Date.now(), noon = k => A.sgMidnight(A.daySG(now - k * D)) + 12 * 3600000;
+  for (let k = 30; k > 4; k--) A.add('nappy', 'dirty', null, '', '', 'x', noon(k), {});
+  A.add('nappy', 'none', null, '', '', 'x', noon(4), {});
+  t('no rate on the strength of the day the change was made', A.statsOf().nappyRate, null);
+  for (const k of [3, 3, 3, 3, 1, 1, 0, 0, 0]) A.add('nappy', 'none', null, '', '', 'x', noon(k) - 6 * 3600000, {});
+  const r = A.statsOf().nappyRate;
+  t('then: six over the two days held since, not today, not the poop-only weeks', r.days + '/' + r.perDay, '2/3');
+  A.setEntries([]);
+  const sl = (k, h, s) => A.add('sleep', s, null, '', '', 'x', noon(k) + (h - 12) * 3600000, {});
+  sl(5, 1, 'start'); sl(5, 3, 'end');                     // a complete day: 2 h
+  sl(4, 1, 'start'); sl(4, 5, 'end');                     // another: 4 h
+  sl(3, 1, 'start'); sl(3, 9, 'end'); sl(3, 10, 'end');   // 8 h and a missed entry
+  t('sleep a day leaves out the day with a missed entry', A.statsOf().sleepRate.ms / 3600000, 3);
+  t('and says how many days it used', A.statsOf().sleepRate.days, 2);
+  t('and when sleep was first logged', A.statsOf().sleepFrom, A.daySG(noon(5)));
+  A.setEntries([]);
+  A.add('sleep', 'start', null, '', '', 'x', now - 3600000, {});
+  t('a sleep still going on is not a missed entry', A.sleepIntervals(A.entries()).unpaired.length, 0);
+  A.setEntries([]);
+  A.add('sleep', 'start', null, '', '', 'x', now - 20 * 3600000, {});
+  t('but one that has run twenty hours is', A.sleepIntervals(A.entries()).unpaired.length, 1);
+  A.setEntries([]);
+}
 
 console.log('\n--- what goes into a bottle ---');
 t('nothing added is an empty string', A.addsJoin({}), '');

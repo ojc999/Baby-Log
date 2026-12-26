@@ -171,9 +171,10 @@ const VIEWPORTS = [
     await page.click('#tab-sum'); await page.waitForTimeout(250);
     // the way into it sits on a section heading, which is the one place in the app where
     // a control is next to text rather than in a row of its own
+    // (sleep-chart bars are exempt: a tap anywhere on the row reads out the nearest one)
     const sumSmall = await page.evaluate(() => {
       const out = [];
-      for (const el of document.querySelectorAll('#pane-sum button')) {
+      for (const el of document.querySelectorAll('#pane-sum button:not([data-nap])')) {
         const r = el.getBoundingClientRect();
         if (r.width < 2 || r.height < 2) continue;
         if (r.width < 44 || r.height < 44) out.push(`${Math.round(r.width)}x${Math.round(r.height)}px : ${(el.textContent||el.id).trim().slice(0,24)}`);
@@ -191,17 +192,9 @@ const VIEWPORTS = [
     await page.evaluate(()=>{const b=document.getElementById('stats-back'); b&&b.click();});
     await page.waitForTimeout(250);
 
-    // Pump tab: the chart and the notes box are the widest things in the app
+    // Pump tab: the chart is one of the widest things in the app
     await page.click('#tab-pump'); await page.waitForTimeout(400);
     await page.screenshot({ path: `${SHOTS}/${name}-pump.png`, fullPage: true });
-    // Fill the notes box and read it, so the preview is on screen when the pane is measured.
-    await page.evaluate(() => {
-      document.querySelector('#pm-imp').value =
-        '12 Oct: 11mL hand expression\n' +
-        '13 Oct: 22mL pump (no overnight latch), 33mL (power pump after a long latch)\n' +
-        '14 Oct: 23/41mL (2h after latch, 11/30mL)';
-      document.querySelector('#pm-imp-read').click(); });
-    await page.waitForTimeout(400);
     // The panes are the scrollers, not the document, so documentElement.scrollWidth stays
     // at the viewport width however far a child spills. Measure the pane itself.
     const m5 = await page.evaluate(() => {
@@ -224,11 +217,14 @@ const VIEWPORTS = [
       .filter(f => f.getBoundingClientRect().width > f.parentElement.getBoundingClientRect().width + 1).length);
     if (overfull) note(name, `${overfull} bar fill(s) wider than their track`);
 
-    // Book tab
-    await page.click('#tab-book'); await page.waitForTimeout(400);
-    await page.screenshot({ path: `${SHOTS}/${name}-book.png`, fullPage: true });
-    const m4 = await page.evaluate(() => ({ scrollW: document.documentElement.scrollWidth, clientW: document.documentElement.clientWidth }));
-    if (m4.scrollW > m4.clientW + 1) note(name, `horizontal overflow on Book: ${m4.scrollW} > ${m4.clientW}`);
+    // Baby tab, then the Summary with its earlier-day form open: panes scroll, so measure them
+    for (const [tab, pane, open] of [['#tab-baby','#pane-baby',''],['#tab-sum','#pane-sum','#older > summary']]) {
+      await page.click(tab); await page.waitForTimeout(400);
+      if (open) { await page.click(open); await page.waitForTimeout(300); }
+      await page.screenshot({ path: `${SHOTS}/${name}-${pane.slice(6)}.png`, fullPage: true });
+      const m4 = await page.evaluate(p => { const e = document.querySelector(p); return { scrollW: e.scrollWidth, clientW: e.clientWidth }; }, pane);
+      if (m4.scrollW > m4.clientW + 1) note(name, `horizontal overflow in ${pane}: ${m4.scrollW} > ${m4.clientW}`);
+    }
 
     // Setup tab
     await page.click('#tab-set'); await page.waitForTimeout(250);

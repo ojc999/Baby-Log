@@ -1,6 +1,6 @@
 # Baby Log
 
-Tap to log sleep, feeds, nappies and hygiene. A static web page that writes straight
+Tap to log sleep, feeds, nappies and milestones. A static web page that writes straight
 into a private GitHub repo. No server, no app store, no third-party service.
 
 ```
@@ -36,9 +36,9 @@ just a static file, and an entry is in the repo within a second of the tap.
 | | |
 | --- | --- |
 | **Sleep** | Asleep now · Awake now |
-| **Feed** | Breast (minutes, and which side) · Formula · EBM, each with **Simeticone** · **Vomit** — then Mum's expressing, kept separate |
+| **Feed** | Breast (minutes, and which side) · Formula · EBM, each with **Simeticone** · **Vomit** |
 | **Nappies** | No poop · Small poop · Big poop |
-| **More** | Bath · Top and tail · Nails cut · Hair wash · Cord care · Cream · **The checklist** of milestones · **Held head up** and **Sat up** (seconds) · any other milestone · Weight · Length · Head · Temperature · Unsettled · Medicine · Vaccination · Note |
+| **More** | **The checklist** of milestones · **Held head up** and **Sat up** (seconds) · any other milestone · Weight · Length · Head · Temperature · Medicine · Note · Vaccination, and the one **free-text box** |
 
 Mum's own expressing has a tab of its own — see **The Pump tab** below.
 
@@ -48,6 +48,10 @@ time, with **Undo** at the bottom for about five seconds. A second tap on the sa
 within a second and a half is ignored, so a bounced thumb does not log two bottles. For any
 other amount or time, use the tiles. The 120 is fixed; to change it, edit `ml: 120` in the
 `QUICK` list in `index.html`.
+
+**Washing, Unsettled, and Mum's expressing on the Feed page have no buttons any more.**
+Entries already made stay readable, counted and correctable. Her expressing is logged on
+the Pump tab only.
 
 **Tummy time is not logged any more.** Entries already made are kept, still readable and
 still correctable. What replaced it is under **More**, *Milestones*: how many seconds he
@@ -131,8 +135,8 @@ now. A time later than the current clock already means yesterday without the chi
 logging last night's 23:40 feed at 00:30 needs no extra tap.
 
 Every category screen also has a **when** row — `now`, `−5`, `−15`, `−30`, `−60`, or a
-time picker — and a **free-text box** for anything the buttons miss. The box shows what
-it understood *before* saving, so a wrong reading is caught before it is in the record.
+time picker. The **free-text box**, for anything the buttons miss, is under **More**,
+*Notes*. It shows what it understood *before* saving, so a wrong reading is caught before it is in the record.
 
 ## The Pump tab
 
@@ -146,16 +150,19 @@ spent at the breast, and the same volume figure for yesterday and the last seven
 because "is it holding up" is a comparison. Time at the breast comes from the breastfeeds
 already logged on the Log tab, so nothing extra is typed for it.
 
-**Logging a session.** Pick how (pump, by hand, power pump) and which machine (Spectra or
-Imani — the row disappears for a hand expression, which uses neither), then tap a preset or
-type the total. Date and time open on now, so a session logged straight after it happened
+**Logging a session.** Pick which machine (Spectra or Imani), then tap a preset or type the total. Date and time open on now, so a session logged straight after it happened
 is three taps. How long you spent at the pump is not asked for.
+
+**Time since the last pump and the last latch is worked out for you**, and shown above the
+save button and on each session in the list, such as *3h 5m after pump · 35m after latch
+(left)*. It comes from what is already logged, so a feed logged late or not at all makes it
+wrong. It looks back 12 hours and no further. There is no need to type it in the note.
 
 **Left and right add themselves up.** Fill in either side and the total stops being
 something you type: it becomes left plus right, worked out as you go and greyed out so the
 two can never disagree. Clear both sides and the box is yours again. Tapping a preset while
 the sides are filled clears them and says so, since a preset can only mean you wanted a
-total after all. The same holds in the Book form and the correction box.
+total after all. The same holds in the earlier-day form and the correction box.
 
 **Why minutes at the breast.** An 80 ml day after six hours of latching and an 80 ml day
 after none are not the same day. The more he takes directly, the less there is left to
@@ -169,48 +176,16 @@ for a millilitre and a minute — so the chart answers *which days were out of s
 milk bar under a long breast bar is usually a day he took more directly, not a day the
 supply dropped. The table underneath gives the exact figures, day by day.
 
-**Typing up a page of notes.** For catching up from the notebook. Paste it in, one day to
-a line, in the shape you already write them:
+## The Baby tab
 
-```
-14 Oct: 50mL pump, 50mL pump
-15 Oct: 80mL pump (no overnight latch), 30mL (power pump after latching)
-```
-
-Tap **Read these notes** and it shows you, line by line, exactly what it understood —
-nothing is saved until you tap the button under the preview. What it does *not* do is the
-important part:
-
-- Volumes come only from the part **before** the bracket. `40mL (2h after feed, 10mL from
-  hand expression)` is one 40 ml session, not 50.
-- A comma inside a bracket is not a session break. `65mL + 25mL + 15mL` is one sitting,
-  totalled — and the whole line is kept word for word on the entry, so nothing is lost.
-- A left/right split in the bracket **is** filed as left and right, but only when it adds
-  up to the session: one pair per pump, each matching its own pump. Where it leaves
-  millilitres unaccounted for — `70mL (…, 25/40mL, 5mL from hand expression)` — no side is
-  recorded, because a wrong side is worse than none. The text is kept either way.
-- Anything not hand expressed is recorded as the **Spectra**, since the notes don't say and
-  that is what you asked for. A line mentioning the Imani is read as the Imani.
-- `23/41mL` before a bracket could be two readings or one split, so that session is listed
-  as **not read** for you to key in by hand, rather than guessed at.
-- A volume left in the bracket that is not part of a left/right split and not called hand
-  expression — `30/20mL. 60mL after power pumping x2` — is usually a second session
-  written inside the first one's note. The one it read is kept, and the leftover is
-  flagged in amber for you to add by hand if it was.
-- Times are hardly ever in the notes. One written with am or pm is used; otherwise the
-  day's sessions are spread through it and each one says `time not recorded`, so a
-  placed time can never be mistaken for a recorded one.
-- A day that already has sessions is **skipped**, not added to, so pasting the same page
-  twice cannot double a month. Undo the sessions on that day first if you want to key it
-  again.
-
-Each day becomes one commit, so a long paste takes a minute to finish syncing. Watch the
-strip at the top of the screen; it says when everything is saved.
+What changes over weeks rather than hours: how many milestones are on record and what is
+coming up, when the booklet's next developmental check falls, and his latest measurements.
+Its two buttons open the milestones and the growth charts.
 
 ## His age, and milestones
 
 **His age is at the top right of every screen**, in weeks and days with whole months below.
-Tap it to open **Milestones** (also under Summary, and under More). There are three lists:
+Tap it to open **Milestones** (also on the Baby tab, and under More). There are three lists:
 
 - **Coming up**: what the next three months hold, with everything later folded underneath.
 - **Achieved**: what you have ticked, with the date and his age then, plus any milestone you
@@ -231,7 +206,7 @@ and fill in the date at the bottom.
 
 ## The growth charts
 
-**Summary tab, Growth: "Weight and height percentiles →".** Two buttons at the top switch
+**Baby tab, Growth: "Weight and height percentiles →".** Two buttons at the top switch
 between weight and height (logged as **Length**, under More). It plots every one
 logged on either phone against the seven lines (3rd to 97th) printed for boys aged 0 to 24
 months in the Singapore Child Health Booklet, with a table of each measurement underneath.
@@ -251,9 +226,14 @@ in — it is not a tab, because a sixth would crowd the five you use at 3am. It 
 entry in the record — nappies and how many had poop, litres of milk, hours
 asleep and the longest unbroken one, time at the breast, millilitres expressed, any tummy
 time from when it was logged — and then the things worth reading out to somebody: nappies per day and one every so many
-hours, how many one-litre cartons the milk comes to, the biggest single feed, the busiest
-night between midnight and 6am, how many days he has spent asleep in total. Underneath,
+hours, average sleep in 24 hours, how many one-litre cartons the milk comes to, the biggest single feed, the busiest
+night between midnight and 6am. Underneath,
 weight over time with the gain in grams a day, and a scoreboard of who logged more.
+
+**The two daily averages use only days that were fully logged.** At first only nappies with
+poop were logged, so nappies per day counts from the day after the first *No poop* entry.
+Sleep per day leaves out today and any day with a missed entry. Each line says how many days
+it used.
 
 It is for fun, so it is deliberately not a tab — a sixth would crowd the five you use at
 3am. Nothing on the daily screens depends on it.
@@ -269,30 +249,22 @@ All of that is reading. Nothing is queued for pushing, and nothing is written to
 If a read fails, the note says how many days are missing rather than quietly totalling
 what it managed to get.
 
-## The Book tab
+## When he slept
 
-For checking the app against a paper record, and filling in what is missing. It is a
-separate tab on purpose: a date field is the wrong thing to have under your thumb at 3am
-and the right thing to have when you are sitting down with a notebook.
+**Summary tab, under the seven-day table.** Two weeks, one row a day, midnight to midnight.
+The shaded ends are 7pm to 7am. Tap a row to read the times of the nearest sleep. A striped
+bar is a sleep still going on. The averages for night and day leave out today and any day
+marked `*`, which has a missed entry, and say how many days they used.
 
-**Every day on record.** One list of every day the repo has ever held, newest first, each
-showing how many entries this phone has for it. Tap one to load it and read it beside the
-book. A day with nothing logged at all is not listed — there is no folder for it — so put
-its date straight into the form below.
+## Checking or adding to an earlier day
 
-**Add a missing record.** Date, time, what, and an amount where the kind takes one. A
-pump session also gets its minutes and its left/right split here, and **hand expression**
-and **power pump** can be chosen — those are chips on the Pump tab rather than tiles, so
-this is the only place a past one can be recorded. It saves as an ordinary entry at the
-date and time you give and pushes to that day's file like any other. Nothing is overwritten: if the day already has entries, this joins them,
-and the other phone's file for that day is never touched.
+**Summary tab, The log: "Check or add to an earlier day".** Pick a date to see everything
+logged on it, by either phone. The form underneath adds a missing record at a date and time
+you choose: what it was, and an amount where there is one. A pump session takes its left and
+right split too. It pushes to that day's file like any other entry and overwrites nothing.
+The only thing it refuses is a time in the future.
 
-The only thing it refuses is a time in the future. Everything else is yours to assert —
-the book is the source of truth and the app is the copy being corrected.
-
-A record added this way is indistinguishable from a live one in the data, except that its
-`msg_id` encodes when it was keyed in, so a transcribed entry can always be told from one
-logged at the time.
+This replaced the Book tab.
 
 The **Log** tab carries the two "how long since" readouts — last feed and last poop —
 above the logging tiles. The **Summary** tab gives today's totals, the last seven days,
@@ -551,8 +523,8 @@ node test/logic.test.js
 Needs nothing installed. Reads the script straight out of `index.html` under a stubbed
 DOM. Checks the parser against its original 21 cases, the export schema against the
 archive format, Singapore time and the day boundary, both forms of backdating, sleep
-pairing with a deliberate gap, undo, the two-phone merge, a day's pump figures, and every
-case the notes reader is meant to refuse. Run it after any edit.
+pairing with a deliberate gap, undo, the two-phone merge, a day's pump figures, the time
+since the last pump, and the daily averages. Run it after any edit.
 
 ```
 python3 test/compact.test.py

@@ -118,6 +118,7 @@ const t = (n, got, want) => { const ok = String(got)===String(want); if(!ok) fai
   t('sender is who we set', rows[0].sender, 'Simon');
 
   console.log('\n--- a non-ASCII note survives the round trip ---');
+  await page.click('#cat-back'); await page.click('[data-go="more"]');
   await page.fill('#free','note he smiled — 微笑 café');
   await page.waitForTimeout(250);
   await page.click('#free-save');
@@ -143,15 +144,15 @@ const t = (n, got, want) => { const ok = String(got)===String(want); if(!ok) fai
   console.log('\n--- an entry survives a failed push and is not lost ---');
   forceStatus = 401;
   await page.click('#cat-back');
-  await page.click('[data-go="more"]');            // hygiene lives inside More now
-  await page.evaluate(()=>{ const b=[...document.querySelectorAll('#cat-body button')].find(x=>/^bath$/i.test(x.textContent.trim())); b && b.click(); });
+  await page.click('[data-go="nappy"]');
+  await page.click('[data-ev="nappy:big"]');
   await page.waitForTimeout(900);
   const strip = (await page.textContent('#sync-txt'))||'';
   t('the amber strip reports it unsaved', /unsaved|not saved|waiting/i.test(strip), true);
   await page.click('#tab-set');
   const diag = (await page.textContent('#diag'))||'';
   t('diagnostics shows the error verbatim', /401/.test(diag), true);
-  t('diagnostics does not leak entry content', /bath|微笑/i.test(diag), false);
+  t('diagnostics does not leak entry content', /poop|nappy|微笑/i.test(diag), false);
 
   console.log('\n--- it recovers when the token works again ---');
   await page.click('#sync-btn').catch(async()=>{ await page.click('#tab-set'); });

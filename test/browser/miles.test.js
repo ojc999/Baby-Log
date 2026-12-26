@@ -64,7 +64,7 @@ const list=async(p,v)=>{await p.click(`[data-msview="${v}"]`);return p.evaluate(
   await page.waitForTimeout(600);
   t('found in the repo, without opening anything', await page.evaluate(()=>$('age').innerText.replace(/\s+/g,' ')), '14 wk 2 d 3 months');
   t('only the first two days were read for it', await page.evaluate(()=>entries.filter(r=>r.type==='measure').length), 3);
-  for (const n of ['sum','pump','book','set','log']) {
+  for (const n of ['sum','pump','baby','set','log']) {
     await page.click('#tab-'+n); await page.waitForTimeout(80);
     t('on screen on '+n, await page.isVisible('#age'), true);
   }
@@ -111,13 +111,13 @@ const list=async(p,v)=>{await p.click(`[data-msview="${v}"]`);return p.evaluate(
   t('More opens it', await page.isVisible('#pane-miles'), true);
   await page.click('#miles-back');
   t('and back is More', await page.isVisible('#pane-cat'), true);
-  await page.click('#age'); await page.click('#tab-log'); await page.click('#tab-sum');
-  t('leaving by a tab puts it away', await page.evaluate(()=>[$('pane-miles').hidden,$('pane-sum').hidden].join()), 'true,false');
-  t('the Summary names what is next', /Coming up: hands together/.test(await page.textContent('#sum-miles')), true);
+  await page.click('#age'); await page.click('#tab-log'); await page.click('#tab-baby');
+  t('leaving by a tab puts it away', await page.evaluate(()=>[$('pane-miles').hidden,$('pane-baby').hidden].join()), 'true,false');
+  t('the Baby tab names what is next', /Coming up: hands together/.test(await page.textContent('#baby-miles')), true);
   await page.click('#go-miles');
   t('and opens it', await page.isVisible('#pane-miles'), true);
-  await page.click('#tab-sum');
-  t('the Summary tab closes it', await page.isVisible('#sum-miles'), true);
+  await page.click('#tab-baby');
+  t('the Baby tab closes it', await page.isVisible('#baby-miles'), true);
   t('nothing threw', page.errs.join()||'none', 'none');
   await page.context().close();
 

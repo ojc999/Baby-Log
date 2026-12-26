@@ -31,11 +31,10 @@
   --ground:#f4f6f5; --surface:#ffffff; --surface-2:#eceff0; --line:#d8dedd;
   --ink:#141a1f; --ink-dim:#5d6a73; --ink-faint:#5f6b73;
   --amber:#a75c00; --amber-bg:#fdf1de; --amber-line:#e8c48c;
-  --teal:#0f7d6b; --teal-bg:#def0ec; --teal-line:#8dc9bd;
+  --teal:#0d7564; --teal-bg:#def0ec; --teal-line:#8dc9bd;
   --alert:#c0392b; --alert-bg:#fbe6e3; --alert-line:#e7a79f;
   --night:#3f4b8f; --night-bg:#e7eaf8; --night-line:#aeb6e0;
   --mum:#8a4a86; --mum-bg:#f6e9f5; --mum-line:#d4aed1;
-  --leaf:#4a6a2f; --leaf-bg:#eaf2e0; --leaf-line:#b6cf98;
   --play:#9c3f63; --play-bg:#fbe9ef; --play-line:#e3aec0;
   --mono:"IBM Plex Mono",ui-monospace,"SF Mono",Menlo,Consolas,monospace;
   --sans:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
@@ -57,7 +56,6 @@
   --alert:#e2574c; --alert-bg:#2e1715; --alert-line:#6d302b;
   --night:#8e9ae8; --night-bg:#1a1e35; --night-line:#39406b;
   --mum:#cd90c8; --mum-bg:#2a1a29; --mum-line:#5a3657;
-  --leaf:#a3c479; --leaf-bg:#1b2414; --leaf-line:#44572c;
   --play:#e998b2; --play-bg:#2c1720; --play-line:#5e3344;
   color-scheme:dark;
 }}
@@ -69,7 +67,6 @@
   --alert:#e2574c; --alert-bg:#2e1715; --alert-line:#6d302b;
   --night:#8e9ae8; --night-bg:#1a1e35; --night-line:#39406b;
   --mum:#cd90c8; --mum-bg:#2a1a29; --mum-line:#5a3657;
-  --leaf:#a3c479; --leaf-bg:#1b2414; --leaf-line:#44572c;
   --play:#e998b2; --play-bg:#2c1720; --play-line:#5e3344;
   color-scheme:dark;
 }
@@ -145,6 +142,11 @@ button,.tab,.chip,.tile{-webkit-touch-callout:none;-webkit-user-select:none;user
 
 /* ───── buttons ───── */
 .grid{display:grid;gap:9px}
+.grid+.grid{margin-top:9px}
+#cat-body{margin-top:12px}
+#home-recent .sect{margin-top:18px}
+#free-box{margin-top:9px}
+#pm-since{margin-bottom:10px}
 .g1{grid-template-columns:1fr}
 .g2{grid-template-columns:repeat(2,1fr)}
 .g3{grid-template-columns:repeat(3,1fr)}
@@ -162,8 +164,6 @@ button,.tab,.chip,.tile{-webkit-touch-callout:none;-webkit-user-select:none;user
 .btn.night{background:var(--night-bg);border-color:var(--night-line);color:var(--night)}
 .btn.amberb{background:var(--amber-bg);border-color:var(--amber-line);color:var(--amber)}
 .btn.tealb{background:var(--teal-bg);border-color:var(--teal-line);color:var(--teal)}
-.btn.mumb{background:var(--mum-bg);border-color:var(--mum-line);color:var(--mum)}
-.btn.leafb{background:var(--leaf-bg);border-color:var(--leaf-line);color:var(--leaf)}
 .btn.alertb{background:var(--alert-bg);border-color:var(--alert-line);color:var(--alert)}
 .btn.playb{background:var(--play-bg);border-color:var(--play-line);color:var(--play)}
 .btn.quiet{font-size:13px;min-height:50px;color:var(--ink-dim);font-weight:600}
@@ -244,7 +244,6 @@ button,.tab,.chip,.tile{-webkit-touch-callout:none;-webkit-user-select:none;user
 
 /* ───── amount sheet ───── */
 .sheet{margin-top:9px;padding:12px;border:1px solid var(--amber-line);border-radius:12px;background:var(--amber-bg)}
-.sheet.mums{border-color:var(--mum-line);background:var(--mum-bg)}
 .sheet.plain{border-color:var(--line);background:var(--surface-2)}
 .sheet-head{display:flex;align-items:baseline;gap:8px;margin-bottom:9px;font-size:12px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--ink-dim)}
 .sheet-val{font-family:var(--mono);font-size:24px;font-weight:600;color:var(--ink);margin-left:auto;font-variant-numeric:tabular-nums}
@@ -416,18 +415,26 @@ input[type="number"]::-webkit-inner-spin-button{-webkit-appearance:none;margin:0
 .logday span{margin-left:auto;font-family:var(--mono);font-size:11px;color:var(--ink-faint)}
 .logday.is-today b{color:var(--teal)}
 
-/* ───── the book: a day index ───── */
-.bookday{
-  display:flex;align-items:baseline;gap:9px;width:100%;
-  appearance:none;background:var(--surface);border:1px solid var(--line);
-  border-radius:10px;color:var(--ink);text-align:left;
-  padding:11px 12px;margin-bottom:6px;min-height:48px;cursor:pointer;font-family:var(--sans);
-}
-.bookday[aria-pressed="true"]{border-color:var(--teal);background:var(--teal-bg)}
-.bookday b{font-size:14px;font-weight:700}
-.bookday span{margin-left:auto;font-family:var(--mono);font-size:11px;color:var(--ink-dim)}
-.bookday em{font-style:normal;font-family:var(--mono);font-size:10px;color:var(--ink-faint);
-  text-transform:uppercase;letter-spacing:.06em}
+/* ───── something folded away until asked for ───── */
+.fold>summary{min-height:44px;display:flex;align-items:center;font-size:13px;font-weight:600;color:var(--teal);cursor:pointer}
+.fold>summary::before{content:"+";font-family:var(--mono);width:18px}
+.fold[open]>summary::before{content:"\2212"}
+.fold>.info:first-of-type{margin-top:0}
+
+/* ───── when he slept ─────
+   One row a day, midnight to midnight. The shaded ends are 7pm to 7am. */
+.sl{display:grid;grid-template-columns:44px 1fr 58px;align-items:center;gap:8px;padding:3px 0}
+.sl .bd{font-size:11px;font-family:var(--mono);color:var(--ink-dim)}
+.sl.today .bd{color:var(--ink);font-weight:700}
+.sl .n{font-family:var(--mono);font-size:11px;text-align:right;color:var(--ink);font-variant-numeric:tabular-nums}
+.sl .t{position:relative;height:22px;border-radius:4px;overflow:hidden;
+  background:linear-gradient(90deg,var(--line) 29.17%,var(--surface-2) 29.17% 79.17%,var(--line) 79.17%)}
+.sl .t button{position:absolute;top:0;height:100%;min-width:2px;padding:0;border:0;border-radius:3px;background:var(--night);cursor:pointer}
+.sl .t button.now{background:repeating-linear-gradient(135deg,var(--night) 0 3px,var(--surface) 3px 5px)}
+.sl.ax{padding-top:0}
+.sl.ax .t{height:14px;background:none;overflow:visible;font-family:var(--mono);font-size:10px;color:var(--ink-dim)}
+.sl.ax i{position:absolute;font-style:normal;transform:translateX(-50%);white-space:nowrap}
+
 .fixrow select{
   flex:1;min-width:0;background:var(--surface);border:1px solid var(--line);border-radius:10px;
   color:var(--ink);font-family:var(--sans);font-size:16px;padding:10px 34px 10px 12px;min-height:48px;
@@ -511,25 +518,6 @@ input[type="number"]::-webkit-inner-spin-button{-webkit-appearance:none;margin:0
 #ms-later summary{min-height:44px;display:flex;align-items:center;font-size:14px;color:var(--ink);cursor:pointer}
 #ms-src a{color:var(--teal)}
 
-/* ───── pump tab: reading up a page of handwritten notes ───── */
-/* 16px, not smaller: iOS Safari zooms the whole page when you focus a box under 16px,
-   and this is the one box on the app you type a lot into. */
-.imp{width:100%;min-height:120px;font-family:var(--mono);font-size:16px;line-height:1.5;
-  -webkit-appearance:none;appearance:none;
-  padding:10px 11px;border:1px solid var(--line);border-radius:10px;background:var(--surface);
-  color:var(--ink);resize:vertical}
-.imp:focus{outline:2px solid var(--teal);outline-offset:-1px}
-.pv{margin:10px 0 0;border:1px solid var(--line);border-radius:10px;overflow:hidden}
-.pvd{display:flex;align-items:baseline;gap:8px;padding:7px 11px;background:var(--surface-2);
-  border-top:1px solid var(--line);font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--ink-dim)}
-.pvd:first-child{border-top:0}
-.pvd em{margin-left:auto;font-style:normal;font-family:var(--mono);font-weight:600;letter-spacing:0;text-transform:none;color:var(--ink)}
-.pvd.skip em{color:var(--amber)}
-.pvs{display:grid;grid-template-columns:48px 1fr;gap:8px;padding:7px 11px;background:var(--surface);
-  border-top:1px solid var(--line);font-size:12px}
-.pvs b{font-family:var(--mono);font-weight:600;font-size:11px;color:var(--ink-faint)}
-.pvs span{min-width:0;word-break:break-word}
-.pvs span em{display:block;font-style:normal;font-size:11px;color:var(--ink-faint);margin-top:1px}
 </style>
 
 <div class="app">
@@ -564,7 +552,7 @@ input[type="number"]::-webkit-inner-spin-button{-webkit-appearance:none;margin:0
         <b>Nappies</b><span>No poop, small, big</span><em id="tile-nappy"></em>
       </button>
       <button class="tile" data-go="more">
-        <b>More</b><span>Washing, milestones, growth, notes</span><em id="tile-more"></em>
+        <b>More</b><span>Milestones, growth, notes</span><em id="tile-more"></em>
       </button>
     </div>
     <div id="home-recent"></div>
@@ -605,13 +593,14 @@ input[type="number"]::-webkit-inner-spin-button{-webkit-appearance:none;margin:0
       </div>
     </div>
 
-    <div class="sect"><h2 id="free-head">Or write it</h2><hr></div>
+    <div id="free-box" hidden>
     <label class="sr" for="free">Type an entry the way you would say it</label>
     <textarea class="ta" id="free" rows="2"></textarea>
     <div class="preview" id="preview" hidden></div>
     <div class="grid g2" style="margin-top:8px">
       <button class="btn quiet" id="free-clear">Clear</button>
       <button class="btn quiet" id="free-save" style="font-weight:700">Save entry</button>
+    </div>
     </div>
 
     <div class="sect"><h2>Recent</h2><hr></div>
@@ -629,15 +618,60 @@ input[type="number"]::-webkit-inner-spin-button{-webkit-appearance:none;margin:0
 
     <div class="sect"><h2>Last seven days</h2><hr></div>
     <div class="wrap"><table class="week" id="sum-week"></table></div>
-    <p class="info" id="sum-weeknote"></p>
+    <details class="fold"><summary>What do these mean?</summary><p class="info" id="sum-weeknote"></p></details>
 
-    <div class="sect"><h2>Milestones</h2><hr></div>
-    <div id="sum-miles"></div>
-
-    <div class="sect"><h2>Growth</h2><hr></div>
-    <div id="sum-growth"></div>
+    <div class="sect"><h2>When he slept</h2><hr></div>
+    <div id="sum-sleep"></div>
+    <p class="info" id="sum-sleepnote"></p>
 
     <div class="sect"><h2>The log</h2><hr></div>
+    <!-- Reading or adding to any one day, however far back. Folded, because the log below
+         already shows the recent ones. -->
+    <details class="fold" id="older">
+      <summary>Check or add to an earlier day</summary>
+    <div class="fixrow">
+      <label for="bk-date">Date</label>
+      <input id="bk-date" type="date">
+    </div>
+    <div class="sect"><h2 id="book-day-head">Nothing opened</h2><hr></div>
+    <div id="book-rows"></div>
+    <div class="sect"><h2>Add a missing record</h2><hr></div>
+    <div class="fixrow">
+      <label for="bk-time">Time</label>
+      <input id="bk-time" type="time">
+    </div>
+    <div class="fixrow">
+      <label for="bk-kind">What</label>
+      <select id="bk-kind"></select>
+    </div>
+    <div class="fixrow" id="bk-amt-row" hidden>
+      <label for="bk-amt">Amount</label>
+      <input id="bk-amt" type="number" inputmode="decimal" step="any">
+      <span class="unit" id="bk-unit"></span>
+    </div>
+    <div class="fixrow" id="bk-adds-row" hidden>
+      <label>Added</label>
+      <div class="sheet-row" id="bk-adds"></div>
+    </div>
+    <div class="fixrow" id="bk-kit-row" hidden>
+      <label>Which</label>
+      <div class="sheet-row" id="bk-kit"></div>
+    </div>
+    <div class="fixrow" id="bk-lr-row" hidden>
+      <label for="bk-l">Left &amp; right</label>
+      <input id="bk-l" type="number" inputmode="decimal" step="any" min="0" placeholder="L ml">
+      <input id="bk-r" type="number" inputmode="decimal" step="any" min="0" placeholder="R ml">
+    </div>
+    <div class="fixrow" id="bk-side-row" hidden>
+      <label>Side</label>
+      <div class="sheet-row" id="bk-side"></div>
+    </div>
+    <div class="fixrow">
+      <label for="bk-note" id="bk-note-lbl">Note</label>
+      <input id="bk-note" type="text" autocomplete="off" placeholder="optional">
+    </div>
+    <button class="btn solid" id="bk-add" style="width:100%">Add this record</button>
+    </details>
     <div id="sum-timeline"></div>
     <div id="log-end"></div>
   </div>
@@ -752,13 +786,9 @@ input[type="number"]::-webkit-inner-spin-button{-webkit-appearance:none;margin:0
   <div class="pane" id="pane-pump" hidden>
     <div class="sect"><h2>Today so far</h2><hr></div>
     <dl class="lastgrid" id="pump-today"></dl>
-    <p class="info" id="pump-hint"></p>
+    <p class="info" id="pump-hint" hidden></p>
 
     <div class="sect"><h2>Log a session</h2><hr></div>
-    <div class="fixrow">
-      <label>How</label>
-      <div class="sheet-row" id="pm-how"></div>
-    </div>
     <div class="fixrow" id="pm-kit-row">
       <label>Which</label>
       <div class="sheet-row" id="pm-kit"></div>
@@ -792,23 +822,23 @@ input[type="number"]::-webkit-inner-spin-button{-webkit-appearance:none;margin:0
       <label for="pm-note">Note</label>
       <input id="pm-note" type="text" autocomplete="off" placeholder="optional">
     </div>
+    <p class="sidehint" id="pm-since" hidden></p>
     <button class="btn solid" id="pm-add" style="width:100%">Save this session</button>
-    <p class="info"><b>Total</b> is the figure the trend counts, so it is the one worth
-    being right. Left and right are optional; if you fill both and they do not add up to
-    the total, it will say so rather than quietly changing one of them. How long you spent
-    at the pump is not asked for &mdash; the number that sits beside the volume is how long
-    he was on the breast, and that comes from the breastfeeds on the <b>Log</b> tab.</p>
+    <details class="fold"><summary>How is this worked out?</summary><p class="info">Fill in
+    left and right and the total adds itself up; or type only the total. The time since the
+    last pump and the last latch comes from what is already logged, so there is no need to
+    type it.</p></details>
 
     <div class="sect"><h2>Daily production</h2><hr></div>
     <div class="key">
       <span><i></i>millilitres expressed</span><span><i class="mins"></i>minutes at the breast</span>
     </div>
     <div id="pump-bars"></div>
-    <p class="info" id="pump-barnote"></p>
+    <details class="fold"><summary>What do these mean?</summary><p class="info" id="pump-barnote"></p></details>
 
     <div class="sect"><h2>Day by day</h2><hr></div>
     <div class="wrap"><table class="week" id="pump-week"></table></div>
-    <p class="info" id="pump-weeknote"></p>
+    <details class="fold"><summary>What do these mean?</summary><p class="info" id="pump-weeknote"></p></details>
 
     <div class="sect"><h2>Sessions on <span id="pump-rowday">today</span></h2><hr></div>
     <div class="when" style="margin-bottom:4px">
@@ -818,25 +848,6 @@ input[type="number"]::-webkit-inner-spin-button{-webkit-appearance:none;margin:0
     </div>
     <div id="pump-rows"></div>
 
-    <div class="sect"><h2>Type up a page of notes</h2><hr></div>
-    <p class="info">For catching up from the notebook. One day to a line, in the shape you
-    already write them &mdash; <code>14 Oct: 50mL pump, 50mL pump</code>. It reads them,
-    shows you exactly what it understood, and saves nothing until you tap the button
-    underneath.</p>
-    <label class="sr" for="pm-imp">Your notes, one day to a line</label>
-    <textarea class="imp" id="pm-imp" rows="6" placeholder="14 Oct: 50mL pump, 50mL pump
-15 Oct: 80mL pump (no overnight latch), 30mL (power pump after latching)"></textarea>
-    <div class="grid g2" style="margin-top:8px">
-      <button class="btn quiet" id="pm-imp-clear">Clear</button>
-      <button class="btn quiet" id="pm-imp-read" style="font-weight:700">Read these notes</button>
-    </div>
-    <div id="pm-preview"></div>
-    <div id="pm-imp-act" hidden>
-      <button class="btn solid" id="pm-imp-save" style="width:100%;margin-top:10px">Save these sessions</button>
-      <p class="info">Each day becomes one commit, so a long paste takes a minute to
-      finish syncing. A day that already has sessions in it is left alone rather than
-      doubled &mdash; undo the ones there first if you want to key it again.</p>
-    </div>
   </div>
 
   <!-- ═══════════ STATS ═══════════
@@ -869,7 +880,7 @@ input[type="number"]::-webkit-inner-spin-button{-webkit-appearance:none;margin:0
     </button>
   </div>
 
-  <!-- ═══════════ GROWTH CHARTS ═══════════ reached from Summary, Growth -->
+  <!-- ═══════════ GROWTH CHARTS ═══════════ reached from Baby -->
   <div class="pane" id="pane-growth" hidden>
     <div class="back">
       <button id="growth-back">&larr; Back</button>
@@ -891,7 +902,7 @@ input[type="number"]::-webkit-inner-spin-button{-webkit-appearance:none;margin:0
     <p class="info" id="growth-note"></p>
   </div>
 
-  <!-- ═══════════ MILESTONES ═══════════ reached from his age in the header, Summary, and More -->
+  <!-- ═══════════ MILESTONES ═══════════ reached from his age in the header, Baby, and More -->
   <div class="pane" id="pane-miles" hidden>
     <div class="back">
       <button id="miles-back">&larr; Back</button>
@@ -910,72 +921,20 @@ input[type="number"]::-webkit-inner-spin-button{-webkit-appearance:none;margin:0
     <p class="info" id="ms-dobnote"></p>
   </div>
 
-  <!-- ═══════════ BOOK ═══════════
-       Checking the app against the paper book, and filling in what is missing. Kept off
-       the Log tab on purpose: a date field is the wrong thing to have under your thumb at
-       3am, and the right thing to have when you are sitting down with a notebook. -->
-  <div class="pane" id="pane-book" hidden>
-    <div class="sect"><h2>Every day on record</h2><hr></div>
-    <p class="info" id="book-note">Every day the repo has ever held, newest first. Tap one
-    to see it beside the book.</p>
-    <p class="info">A day with <b>nothing</b> logged at all will not be listed — there is
-    no folder for it. Put its date straight into the box below and it will appear once the
-    first record is added.</p>
-    <div id="book-days"></div>
+  <!-- ═══════════ BABY ═══════════ what changes over weeks rather than hours -->
+  <div class="pane" id="pane-baby" hidden>
+    <div class="sect"><h2>Milestones</h2><hr></div>
+    <div id="baby-miles"></div>
 
-    <div class="sect"><h2 id="book-day-head">Nothing opened</h2><hr></div>
-    <div id="book-rows"></div>
-
-    <div class="sect"><h2>Add a missing record</h2><hr></div>
-    <div class="fixrow">
-      <label for="bk-date">Date</label>
-      <input id="bk-date" type="date">
-    </div>
-    <div class="fixrow">
-      <label for="bk-time">Time</label>
-      <input id="bk-time" type="time">
-    </div>
-    <div class="fixrow">
-      <label for="bk-kind">What</label>
-      <select id="bk-kind"></select>
-    </div>
-    <div class="fixrow" id="bk-amt-row" hidden>
-      <label for="bk-amt">Amount</label>
-      <input id="bk-amt" type="number" inputmode="decimal" step="any">
-      <span class="unit" id="bk-unit"></span>
-    </div>
-    <div class="fixrow" id="bk-adds-row" hidden>
-      <label>Added</label>
-      <div class="sheet-row" id="bk-adds"></div>
-    </div>
-    <div class="fixrow" id="bk-kit-row" hidden>
-      <label>Which</label>
-      <div class="sheet-row" id="bk-kit"></div>
-    </div>
-    <div class="fixrow" id="bk-lr-row" hidden>
-      <label for="bk-l">Left &amp; right</label>
-      <input id="bk-l" type="number" inputmode="decimal" step="any" min="0" placeholder="L ml">
-      <input id="bk-r" type="number" inputmode="decimal" step="any" min="0" placeholder="R ml">
-    </div>
-    <div class="fixrow" id="bk-side-row" hidden>
-      <label>Side</label>
-      <div class="sheet-row" id="bk-side"></div>
-    </div>
-    <div class="fixrow">
-      <label for="bk-note" id="bk-note-lbl">Note</label>
-      <input id="bk-note" type="text" autocomplete="off" placeholder="optional">
-    </div>
-    <button class="btn solid" id="bk-add" style="width:100%">Add this record</button>
-    <p class="info">It is saved as an ordinary entry at the date and time you give, and
-    pushed to the repo like any other. Nothing is overwritten — if the day already has
-    entries, this joins them.</p>
+    <div class="sect"><h2>Growth</h2><hr></div>
+    <div id="baby-growth"></div>
   </div>
 
   <nav class="tabs" role="tablist">
     <button class="tab" id="tab-log" role="tab" aria-selected="true">Log</button>
     <button class="tab" id="tab-sum" role="tab" aria-selected="false">Summary</button>
     <button class="tab" id="tab-pump" role="tab" aria-selected="false">Pump</button>
-    <button class="tab" id="tab-book" role="tab" aria-selected="false">Book</button>
+    <button class="tab" id="tab-baby" role="tab" aria-selected="false">Baby</button>
     <button class="tab" id="tab-set" role="tab" aria-selected="false">Setup</button>
   </nav>
 
@@ -1198,10 +1157,7 @@ var CATS = {
       { t: 'sleep', s: 'start', label: 'Asleep now', big: true },
       { t: 'sleep', s: 'end',   label: 'Awake now',  big: true }
     ] }],
-    hint: 'Both buttons are always available. If you missed one, log the other anyway — ' +
-          'an unpaired entry shows up on the summary as a missed message rather than ' +
-          'being quietly patched over.',
-    free: 'down · up · down -20 · up @0214'
+    hint: 'Missed one? Log the other anyway. The Summary shows the gap rather than guessing.'
   },
   feed: {
     title: 'Feed', tone: 'amberb',
@@ -1214,22 +1170,13 @@ var CATS = {
          moment just after a feed, so that is where it goes. */
       { head: 'Came back up', cols: 1, items: [
         { t: 'vomit', s: '', label: 'Vomit', tone: 'alertb' }
-      ] },
-      { head: 'Mum', cols: 2, items: [{ sheet: 'pump' }] }
+      ] }
     ],
     /* Names what the pickers currently offer, and nothing else. It read "Simeticone and
        BioGaia" for a whole change after BioGaia came off the picker, which is the kind of
        thing only a screenshot catches. */
-    hint: 'Simeticone is logged on the feed it went into, not as an entry of its ' +
-          'own — tap it on the Formula or EBM picker. Expressing is ' +
-          'stored as its own kind of entry, never as a feed: expressing 80 ml and him ' +
-          'drinking 80 ml are different events and must not be added together.',
-    /* No bare "60ml" in the examples any more. The shared parser still reads one, and
-       still files it as `feed/bottle` - which is now a subtype with no button - so the
-       suggestions point at the words that say which kind of milk it was. The parser
-       itself is left alone: docs/parser-source.gs is its source of truth and the older
-       Telegram bot reads the same file. */
-    free: 'formula 90 · ebm 60 · bf 20 · bf left 20'
+    hint: 'Simeticone goes on the feed it went into: tap it on the Formula or EBM picker. ' +
+          'What she expresses is logged on the Pump tab.'
   },
   /* The question a nappy answers changed. Wet / Dirty / Both asked two things at once,
      and one of them stopped being informative: at this age every nappy is wet, so "wet"
@@ -1242,23 +1189,11 @@ var CATS = {
       { t: 'nappy', s: 'none',  label: 'No poop',    big: true },
       { t: 'nappy', s: 'small', label: 'Small poop', big: true },
       { t: 'nappy', s: 'big',   label: 'Big poop',   big: true }
-    ] }],
-    /* The free-text parser is shared with the retired Telegram bot and still reads the
-       old words into the old subtypes. It has not been taught the sizes, so the hint says
-       only what it can actually do. */
-    free: 'pee · poo · both'
+    ] }]
   },
   more: {
     title: 'More', tone: '',
     groups: [
-      { head: 'Washing and skin', cols: 2, items: [
-        { t: 'hygiene', s: 'bath',  label: 'Bath',         tone: 'leafb' },
-        { t: 'hygiene', s: 'wipe',  label: 'Top and tail', tone: 'leafb' },
-        { t: 'hygiene', s: 'nails', label: 'Nails cut',    tone: 'leafb' },
-        { t: 'hygiene', s: 'hair',  label: 'Hair wash',    tone: 'leafb' },
-        { t: 'hygiene', s: 'cord',  label: 'Cord care',    tone: 'leafb' },
-        { t: 'hygiene', s: 'cream', label: 'Cream',        tone: 'leafb' }
-      ] },
       /* Where tummy time went. It is still done and no longer logged, because a count of
          sessions says nothing; how long he can hold a position is the thing that changes.
          Seconds, because that is what a first attempt lasts. */
@@ -1271,17 +1206,18 @@ var CATS = {
       { head: 'Growth', cols: 3, items: [
         { sheet: 'weight' }, { sheet: 'length' }, { sheet: 'head' }
       ] },
-      { head: 'Unwell', cols: 2, items: [{ sheet: 'temp' }, { sheet: 'cry' }] },
-      { head: 'Needs a few words', cols: 3, items: [
-        { prefill: 'med ',       label: 'Medicine',    sub: 'then type it' },
-        { prefill: 'vax ',       label: 'Vaccination', sub: 'then type it' },
-        { prefill: 'note ',      label: 'Note',        sub: 'then type it' }
+      { head: 'Unwell', cols: 2, items: [
+        { sheet: 'temp' },
+        { prefill: 'med ',  label: 'Medicine', sub: 'then type it' }
+      ] },
+      { head: 'Notes', cols: 2, items: [
+        { prefill: 'note ', label: 'Note',        sub: 'then type it' },
+        { prefill: 'vax ',  label: 'Vaccination', sub: 'then type it' }
       ] }
     ],
-    hint: 'The ones marked “then type it” fill in the box below and keep every word you ' +
-          'write. Nothing after them is interpreted, so "note why is he not pooping" ' +
-          'does not log a dirty nappy.',
-    free: 'bath · 3.4kg · 50cm · head 35cm · temp 37.8'
+    /* The one box for free text. It used to be on every page; two entries in a month used
+       it. It still reads the old shorthand, so `ebm 125` here is a feed and not a note. */
+    free: 'note, med, vax or milestone, then your words'
   }
 };
 
@@ -1291,10 +1227,8 @@ var SHEETS = {
      tells you less than one saying which. `feed/bottle` is still labelled and still
      corrected, because the rows logged under it are real. */
   breast:   { title: 'Breast',        t: 'feed',    s: 'breast',    unit: 'min', step: 5,    dec: 0, presets: [5, 10, 15, 20, 25, 30], sides: true },
-  formula:  { title: 'Formula',       t: 'feed',    s: 'formula',   unit: 'ml',  step: 10,   dec: 0, presets: [30, 60, 90, 120, 150, 180], adds: true },
-  expressed:{ title: 'EBM',           t: 'feed',    s: 'expressed', unit: 'ml',  step: 10,   dec: 0, presets: [30, 60, 90, 120, 150], adds: true },
-  pump:     { title: 'Expressed',     t: 'pump',    s: '',          unit: 'ml',  step: 10,   dec: 0, presets: [40, 60, 80, 100, 120, 150], tone: 'mums' },
-  cry:      { title: 'Unsettled',     t: 'cry',     s: '',          unit: 'min', step: 5,    dec: 0, presets: [5, 10, 15, 30, 45, 60], tone: 'plain' },
+  formula:  { title: 'Formula',       t: 'feed',    s: 'formula',   unit: 'ml',  step: 5,    dec: 0, presets: [30, 60, 90, 120, 150, 180], adds: true },
+  expressed:{ title: 'EBM',           t: 'feed',    s: 'expressed', unit: 'ml',  step: 5,    dec: 0, presets: [30, 60, 90, 120, 150], adds: true },
   headup:   { title: 'Held head up',  t: 'milestone', s: 'headup',  unit: 'sec', step: 5,    dec: 0, presets: [5, 10, 20, 30, 60, 120], tone: 'plain' },
   sit:      { title: 'Sat up',        t: 'milestone', s: 'sit',     unit: 'sec', step: 5,    dec: 0, presets: [5, 10, 20, 30, 60, 120], tone: 'plain' },
   temp:     { title: 'Temperature',   t: 'measure', s: 'temp',      unit: 'C',   step: 0.1,  dec: 1, presets: [36.5, 37, 37.5, 38, 38.5, 39], tone: 'plain' },
@@ -1305,7 +1239,7 @@ var SHEETS = {
 
 /* The unit of a kind that no longer has a picker, so an old row logged without its number
    can still be given one through Fix. */
-var RETIRED_UNIT = { 'tummy/': 'min' };
+var RETIRED_UNIT = { 'tummy/': 'min', 'cry/': 'min', 'pump/': 'ml' };
 
 /* The shortcuts on the home screen: the entries made most often, whole, in one tap. The
    amount is fixed because that is what makes it one tap - 120 ml was more than half of the
@@ -1564,7 +1498,7 @@ var CHECKS = [
 
 /* which category a type belongs to, for the "recent" lists */
 var CAT_OF = {
-  sleep: 'sleep', feed: 'feed', pump: 'feed', vomit: 'feed',
+  sleep: 'sleep', feed: 'feed', pump: 'pump', vomit: 'feed',
   nappy: 'nappy', hygiene: 'more', bath: 'more',
   measure: 'more', cry: 'more', tummy: 'more', med: 'more', vax: 'more',
   milestone: 'more', note: 'more'
@@ -1859,9 +1793,12 @@ function sleepIntervals(rows) {
         else { if (!open) { out.unpaired.push(r); return; }
                out.pairs.push({ start: open, end: r, ms: r.ms - open.ms }); open = null; }
       });
-  if (open) out.unpaired.push(open);
+  /* He may simply be asleep. Until this, every nap in progress was called a missed entry. */
+  if (open && Date.now() - open.ms < ASLEEP_MAX_MS) out.ongoing = open;
+  else if (open) out.unpaired.push(open);
   return out;
 }
+var ASLEEP_MAX_MS = 14 * 3600000;   /* longer than any sleep he has; past it, a missed entry */
 
 /* Midnight in Singapore, as a timestamp. The zone has no daylight saving and has not
    changed since 1982, so a fixed +08:00 is exact rather than approximate - the same
@@ -1885,21 +1822,27 @@ function sgMidnight(day) { return Date.parse(day + 'T00:00:00+08:00'); }
    `unpaired` still means what it has always meant: an entry that was missed. It is now
    reported against the day the orphaned entry is on, so the `*` only appears where
    something is genuinely absent. */
-function sleepOnDay(day, allRows) {
-  var t0 = sgMidnight(day), t1 = t0 + 86400000;
-  var si = sleepIntervals(allRows);
-  var total = 0, longest = 0, parts = 0;
-  si.pairs.forEach(function (p) {
-    var a = Math.max(p.start.ms, t0), b = Math.min(p.end.ms, t1);
-    if (b <= a) return;
-    total += b - a;
-    if (b - a > longest) longest = b - a;
-    parts++;
-  });
-  var orphans = si.unpaired.filter(function (r) { return daySG(r.ms) === day; });
-  return { ms: total, longest: longest, parts: parts, unpaired: orphans };
-}
+function sleepOnDay(day, allRows) { return sleepWithin(day, sleepIntervals(allRows)); }
 
+/* The same, from intervals already paired, for screens that want many days at once. A sleep
+   still going on counts up to now. `spans` are the pieces, clipped to the day. */
+function sleepWithin(day, si) {
+  var t0 = sgMidnight(day), t1 = t0 + 86400000, d7 = t0 + 7 * 3600000, d19 = t0 + 19 * 3600000;
+  var out = { ms: 0, longest: 0, parts: 0, dayMs: 0, spans: [] };
+  function take(from, to, now) {
+    var a = Math.max(from, t0), b = Math.min(to, t1);
+    if (b <= a) return;
+    out.ms += b - a;
+    out.dayMs += Math.max(0, Math.min(b, d19) - Math.max(a, d7));
+    if (b - a > out.longest) out.longest = b - a;
+    out.parts++;
+    out.spans.push({ a: a, b: b, from: from, to: to, now: !!now });
+  }
+  si.pairs.forEach(function (p) { take(p.start.ms, p.end.ms); });
+  if (si.ongoing) take(si.ongoing.ms, Date.now(), true);
+  out.unpaired = si.unpaired.filter(function (r) { return daySG(r.ms) === day; });
+  return out;
+}
 /* What he drank, split by what it was. Kept apart rather than summed because a bottle of
    formula and a bottle of her milk are different facts: one is what she managed to express
    and he took, the other is what had to be made up. A single `ml` figure hides exactly the
@@ -2511,16 +2454,17 @@ function renderTiles() {
   function n(pred) { return rows.filter(pred).length; }
   var feeds = rows.filter(function (r) { return r.type === 'feed'; });
   var ml = feeds.reduce(function (a, r) { return a + (r.unit === 'ml' && r.value ? r.value : 0); }, 0);
-  var si = sleepIntervals(rows);
-  var slept = si.pairs.reduce(function (a, p) { return a + p.ms; }, 0);
+  /* The same sum as the Summary's card. This one used to pair today's rows on their own, so
+     the night that began yesterday was missing here and present there. */
+  var sl = sleepOnDay(today, live());
 
-  $('tile-sleep').textContent   = si.pairs.length ? dur(slept) + ' today' : 'none today';
+  $('tile-sleep').textContent   = sl.parts ? dur(sl.ms) + ' today' : 'none today';
   $('tile-feed').textContent    = feeds.length ? feeds.length + ' today' + (ml ? ' · ' + ml + ' ml' : '') : 'none today';
   $('tile-nappy').textContent   = n(function (r) { return r.type === 'nappy'; }) + ' today';
   $('tile-more').textContent    = n(function (r) { return CAT_OF[r.type] === 'more'; }) + ' today';
 }
 
-function rowHtml(r, showDate) {
+function rowHtml(r, showDate, extra) {
   var del = r.type === 'deleted';
   var pending = r.own && dirty[daySG(r.ms)];
   return '<div class="row' + (del ? ' del' : '') + (pending ? ' pend' : '') + '">' +
@@ -2529,6 +2473,7 @@ function rowHtml(r, showDate) {
       (showDate ? '<em>' + dayShort(daySG(r.ms)) + (r.note && !del ? ' · ' + esc(r.note) : '') + '</em>'
         : (del ? '<em><span class="del-tag">kept in the record</span> ' + esc(r.raw || r.note) + '</em>'
                : (r.note && r.note !== 'left' && r.note !== 'right' ? '<em>' + esc(r.note) + '</em>' : ''))) +
+      (extra ? '<em>' + extra + '</em>' : '') +
     '</span>' +
     /* Who logged it. When the other phone carries the same name as this one — both set
        to "Simon", say — the sender tells you nothing and every row looks like your own,
@@ -2585,8 +2530,8 @@ function renderCat() {
   if (c.hint) html += '<p class="info">' + c.hint + '</p>';
   $('cat-body').innerHTML = html;
 
+  $('free-box').hidden = !c.free;
   $('free').placeholder = c.free || '';
-  $('free-head').textContent = 'Or write it';
 
   var rows = live().filter(function (r) { return CAT_OF[r.type] === curCat; }).slice(-8).reverse();
   $('cat-recent').innerHTML = rows.length
@@ -2721,12 +2666,52 @@ function renderSummary() {
     '. For anything beyond a week, ask a Claude Code session to chart ' +
     '<code>data/raw/</code>.';
 
+  renderSleep();
+  renderTimeline();
+}
+
+/* ───── when he slept ─────
+   Two weeks, newest first like the table above it. The averages use only days that are over
+   and have every sleep paired, and say how many that was: a day with a missed entry is
+   short by an unknown amount and would drag the figure down unseen. */
+var SLEEP_DAYS = 14;
+function renderSleep() {
+  var today = daySG(Date.now()), si = sleepIntervals(live()), html = '', full = [], longest = null;
+  for (var i = 0; i < SLEEP_DAYS; i++) {
+    var d = shiftDay(today, -i), x = sleepWithin(d, si), t0 = sgMidnight(d);
+    if (i && x.parts && !x.unpaired.length) full.push(x);
+    x.spans.forEach(function (p) { if (!p.now && (!longest || p.to - p.from > longest.to - longest.from)) longest = p; });
+    html += '<div class="sl' + (i ? '' : ' today') + '"><span class="bd">' + dayShort(d) + '</span><span class="t">' +
+      x.spans.map(function (p) {
+        var words = p.now ? 'Asleep since ' + hhmm(p.from) : hhmm(p.from) + ' to ' + hhmm(p.to) + ', ' + dur(p.to - p.from);
+        return '<button' + (p.now ? ' class="now"' : '') + ' style="left:' + ((p.a - t0) / 864000).toFixed(2) + '%;width:' +
+          ((p.b - p.a) / 864000).toFixed(2) + '%" data-nap="' + dayShort(d) + ': ' + words + '" aria-label="' + words + '"></button>';
+      }).join('') + '</span><span class="n">' + (x.parts ? dur(x.ms) + (x.unpaired.length ? '*' : '') : '—') + '</span></div>';
+  }
+  html += '<div class="sl ax" aria-hidden="true"><span></span><span class="t">' +
+    [['7am', 29.17], ['noon', 50], ['7pm', 79.17]].map(function (a) { return '<i style="left:' + a[1] + '%">' + a[0] + '</i>'; }).join('') +
+    '</span><span></span></div>';
+  $('sum-sleep').innerHTML = html;
+  function avg(f) { return dur(full.reduce(function (a, x) { return a + f(x); }, 0) / full.length); }
+  $('sum-sleepnote').innerHTML = !longest ? 'No complete sleeps in the last two weeks.' :
+    (full.length ? 'Average: <b>' + avg(function (x) { return x.ms - x.dayMs; }) + '</b> at night (7pm to 7am) and <b>' +
+      avg(function (x) { return x.dayMs; }) + '</b> in the day, over ' + plural(full.length, 'full day') + '. ' : '') +
+    'Longest: <b>' + dur(longest.to - longest.from) + '</b>, from ' + hhmm(longest.from) + ' on ' + dayShort(daySG(longest.from)) +
+    '. Tap a bar for its times.' + (html.indexOf('*<') > -1 ? ' A <b>*</b> day has a missed entry and is left out of the average.' : '');
+}
+
+function renderBaby() {
+  var ms = milesNow();
+  $('baby-miles').innerHTML = '<p class="info">' + plural(ms.seen.length, 'milestone') + ' on record.' +
+    (ms.next.length ? ' Coming up: ' + ms.next.slice(0, 3).map(function (m) { return m[2].toLowerCase(); }).join(', ') + '.' : '') +
+    checkWords(ms) + '</p><button class="btn quiet" id="go-miles" style="width:100%">Milestones &rarr;</button>';
+
   var growth = {};
   live().filter(function (r) { return r.type === 'measure'; })
         .forEach(function (r) { growth[r.subtype] = r; });
   var gk = [['weight', 'kg'], ['length', 'cm'], ['head', 'cm'], ['temp', '°C']];
   var any = gk.some(function (k) { return growth[k[0]]; });
-  $('sum-growth').innerHTML = any
+  $('baby-growth').innerHTML = any
     ? '<dl class="lastgrid">' + gk.filter(function (k) { return growth[k[0]]; }).map(function (k) {
         var r = growth[k[0]];
         return lcard(LABELS['measure/' + k[0]], r.value + (k[1] === '°C' ? k[1] : ' ' + k[1]),
@@ -2735,13 +2720,6 @@ function renderSummary() {
       (growth.weight || growth.length ? '<button class="btn quiet" id="go-growth" style="width:100%;margin-top:9px">' +
                        'Weight and height percentiles &rarr;</button>' : '')
     : '<p class="info">No measurements yet. Log one under <b>More</b>.</p>';
-
-  var ms = milesNow();
-  $('sum-miles').innerHTML = '<p class="info">' + plural(ms.seen.length, 'milestone') + ' on record.' +
-    (ms.next.length ? ' Coming up: ' + ms.next.slice(0, 3).map(function (m) { return m[2].toLowerCase(); }).join(', ') + '.' : '') +
-    '</p><button class="btn quiet" id="go-miles" style="width:100%">Milestones &rarr;</button>';
-
-  renderTimeline();
 }
 
 /* ───── the log, one day at a time ─────
@@ -2832,6 +2810,31 @@ function statsOf() {
   out.sleepMs = si.pairs.reduce(function (a, p) { return a + p.ms; }, 0);
   out.longest = si.pairs.reduce(function (a, p) { return (!a || p.ms > a.ms) ? p : a; }, null);
 
+  /* A daily rate needs days on which everything of that kind was logged. Nappies: at first
+     only the ones with poop were, and `none` is the proof that the rest are too, so the
+     count starts the day after the first of those. Sleep: days that are over and have every
+     entry paired. Neither uses today, which is not finished, and a day this phone holds
+     nothing for is not counted as a day without nappies. */
+  var today = daySG(Date.now()), d0 = null;
+  rows.forEach(function (r) { if (!d0 && r.type === 'nappy' && r.subtype === 'none') d0 = daySG(r.ms); });
+  out.nappyRate = null;
+  if (d0) {
+    var from = shiftDay(d0, 1), nd = Object.keys(out.days).filter(function (d) { return d >= from && d < today; }).length;
+    var nn = rows.filter(function (r) { var d = daySG(r.ms); return r.type === 'nappy' && d >= from && d < today; }).length;
+    if (nd > 0 && nn) out.nappyRate = { from: from, days: nd, perDay: nn / nd };
+  }
+  out.sleepRate = null;
+  var firstSleep = rows.filter(function (r) { return r.type === 'sleep'; })[0];
+  if (firstSleep) {
+    var tot = 0, sd = 0;
+    for (var dd = daySG(firstSleep.ms); dd < today; dd = shiftDay(dd, 1)) {
+      var x = sleepWithin(dd, si);
+      if (x.parts && !x.unpaired.length) { tot += x.ms; sd++; }
+    }
+    out.sleepFrom = daySG(firstSleep.ms);
+    if (sd) out.sleepRate = { days: sd, ms: tot / sd };
+  }
+
   out.dayCount = Object.keys(out.days).length;
   out.span = (out.first === null) ? 0
     : Math.round((msFromIso(daySG(out.last) + 'T12:00:00+08:00') -
@@ -2873,7 +2876,7 @@ function renderStats() {
     lcard('Milk drunk', litres ? litres + ' L' : '—',
           grp(Math.round(s.ml)) + ' ml in ' + plural(s.feeds, 'feed'), false) +
     lcard('Asleep', sleepH ? sleepH + ' h' : '—',
-          plural(s.sleeps, 'complete sleep'), false) +
+          plural(s.sleeps, 'complete sleep') + (s.sleeps ? ' since ' + dayShort(s.sleepFrom) : ''), false) +
     lcard('At the breast', s.breastMin ? Math.round(s.breastMin / 60) + ' h' : '—',
           plural(Math.round(s.breastMin), 'minute'), false) +
     lcard('Expressed', s.pumpMl ? Math.round(s.pumpMl / 100) / 10 + ' L' : '—',
@@ -2885,10 +2888,11 @@ function renderStats() {
 
   /* The lines worth reading out to somebody. */
   var bits = [];
-  var perDay = s.span ? s.nappies / s.span : 0;
-  if (s.nappies) {
-    bits.push('That is <b>' + (Math.round(perDay * 10) / 10) + ' nappies a day</b>' +
-      (perDay > 0 ? ', or one every <b>' + dur(Math.round(86400000 / perDay)) + '</b>' : '') + '.');
+  if (s.nappyRate) {
+    var nr = s.nappyRate;
+    bits.push('<b>' + (Math.round(nr.perDay * 10) / 10) + ' nappies a day</b>, or one every <b>' +
+      dur(Math.round(86400000 / nr.perDay)) + '</b>, over the ' + plural(nr.days, 'day') + ' since ' + dayShort(nr.from) +
+      '. Before that, not every nappy was logged.');
   }
   if (litres >= 1) {
     bits.push('<b>' + litres + ' litres</b> of milk — about <b>' + Math.round(s.ml / 1000) +
@@ -2898,9 +2902,9 @@ function renderStats() {
     bits.push('Longest unbroken sleep: <b>' + dur(s.longest.ms) + '</b>, starting ' +
       hhmm(s.longest.start.ms) + ' on <b>' + esc(dayLabel(daySG(s.longest.start.ms))) + '</b>.');
   }
-  if (s.sleepMs) {
-    bits.push('Asleep for <b>' + Math.round(s.sleepMs / 86400000 * 10) / 10 + ' days</b> in total' +
-      (s.span ? ', out of ' + s.span : '') + '.');
+  if (s.sleepRate) {
+    bits.push('Asleep <b>' + dur(s.sleepRate.ms) + '</b> of every 24 hours, averaged over the ' +
+      plural(s.sleepRate.days, 'full day') + ' with every sleep logged.');
   }
   if (s.biggest) {
     bits.push('Biggest single feed: <b>' + s.biggest.value + ' ml</b> on <b>' +
@@ -2913,7 +2917,7 @@ function renderStats() {
   Object.keys(s.doses).sort().forEach(function (k) {
     if (s.doses[k]) {
       bits.push('<b>' + plural(s.doses[k], 'dose') + '</b> of ' + (ADD_LABEL[k] || k) +
-        ' in a feed, ' + (s.feeds ? Math.round(s.doses[k] / s.feeds * 100) + '% of them' : '') + '.');
+        ' in a feed, ' + (s.feeds ? (Math.round(s.doses[k] / s.feeds * 100) || 'under 1') + '% of them' : '') + '.');
     }
   });
   if (s.baths) bits.push('<b>' + s.baths + '</b> bath' + (s.baths === 1 ? '' : 's') + ' so far.');
@@ -3212,7 +3216,7 @@ var MS_UNSURE = 'first seen before this, date not recorded';
 var MS_AHEAD = 3;           /* months ahead that count as coming up */
 var msOpen = '';            /* the milestone whose date is being asked for */
 var msView = 'next';        /* which of the three lists is showing */
-var milesFrom = 'sum';      /* the tab to go back to */
+var milesFrom = 'baby';      /* the tab to go back to */
 
 /* Everything the screen and the Summary line need. `seen` is one row per ticked milestone,
    the earliest if both phones ticked it, plus every milestone written in words. The two
@@ -3235,6 +3239,15 @@ function milesNow() {
   return { born: born, age: age, seen: seen, best: best,
            past: age === null ? [] : left.filter(function (m) { return m[1] < age; }),
            next: next, later: ahead.filter(function (m) { return next.indexOf(m) < 0; }) };
+}
+
+/* Which of the booklet's checks is open or next. */
+function checkWords(s) {
+  if (s.age === null) return '';
+  var m = ageMonths(s.born.day, daySG(Date.now()));
+  var chk = CHECKS.filter(function (c) { return m <= c[1]; })[0];
+  return !chk ? '' : ' Developmental check in the booklet: <b>' + chk[2] + '</b>' +
+    (m >= chk[0] ? ', open now.' : ', from ' + esc(dayLabel(addMonths(s.born.day, chk[0]))) + '.');
 }
 
 function monthsWord(m) { return m + (m === 1 ? ' month' : ' months'); }
@@ -3266,12 +3279,7 @@ function renderMiles() {
     ? (statsBusy ? 'Reading the repo…' : 'Fill in his date of birth below, and this will sort itself by his age.')
     : 'He is <b>' + ageWeeks(ageDays(s.born.day, today)) + '</b>, or ' + Math.floor(s.age * 10) / 10 + ' months.';
 
-  var chk = s.age === null ? null : CHECKS.filter(function (c) { return ageMonths(s.born.day, today) <= c[1]; })[0];
-  if (chk) {
-    $('ms-now').innerHTML += ' Developmental check in the booklet: <b>' + chk[2] + '</b>' +
-      (ageMonths(s.born.day, today) >= chk[0] ? ', open now.' : ', from ' + esc(dayLabel(addMonths(s.born.day, chk[0]))) + '.');
-  }
-
+  $('ms-now').innerHTML += checkWords(s);
   /* One list at a time: with all three down the page, what he has done sat below thirty
      rows of what he has not. The count is on each, so an unticked one is still seen. */
   var view = msView === 'past' && !s.past.length ? 'next' : msView;
@@ -3357,9 +3365,9 @@ function tickMilestone(key, when, day) {
 }
 
 function openMiles() {
-  if (!milesOpen || curTab !== 'sum') milesFrom = curTab;
-  milesOpen = true; statsOpen = growthOpen = false; msOpen = ''; msView = 'next';
-  show('sum');
+  if (!milesOpen || curTab !== 'baby') milesFrom = curTab;
+  milesOpen = true; growthOpen = false; msOpen = ''; msView = 'next';
+  show('baby');
   $('pane-miles').scrollTop = 0;
   statsLoadAll(false);        /* one ticked on the other phone may be filed weeks back */
 }
@@ -3429,19 +3437,16 @@ function statsLoadAll(force) {
    it is the first thing to look at on a day when the volume is down. */
 
 var pumpDay   = null;       /* the day the session list is showing; null means today */
-var pmHow     = '';         /* '' ordinary pump · 'hand' · 'power' */
 var pmKit     = 'spectra';  /* which machine; the one she reaches for by default */
-var impResult = null;       /* what the last "Read these notes" understood, before saving */
 var PUMP_BARS = 21;         /* days in the chart */
 var PUMP_TABLE = 14;        /* rows in the table */
 /* Deliberately wider than the chart. The chart is a rolling three weeks because sixty
    bars do not read on a phone, but the history behind it should still be on the device:
-   a day that is local costs nothing to look at later from the Book tab or the log, and a
+   a day that is local costs nothing to look at later in the log, and a
    day that is not is invisible until something goes and asks for it. Fetched once per
    visit, five at a time. */
 var PUMP_FETCH = 40;
 var PM_PRESETS = [20, 30, 40, 50, 60, 80, 100];
-var PM_HOW = [['', 'Pump'], ['hand', 'By hand'], ['power', 'Power pump']];
 /* Which machine. A field of its own rather than more `subtype` values, because power
    pumping is a technique and the Spectra is a thing - you can power pump on either
    machine, and folding both into one field would lose that pairing. Empty for a hand
@@ -3484,7 +3489,7 @@ function pumpStats(day) {
 
 /* The chart draws three weeks and the table a fortnight, but nothing was ever fetching
    those days. A phone only pulls today and yesterday on its poll, and reaches further back
-   only when the Book tab opens a day or the log is scrolled into it - so a day sitting in
+   only when an earlier day is opened or the log is scrolled into it - so a day sitting in
    the repo, written by the other phone or typed up from the notebook, simply did not
    appear here. The tab now asks for the days behind it, once per visit, and redraws when
    they land. Reading only: nothing is marked as owing a push. */
@@ -3511,6 +3516,26 @@ function pumpBackfill() {
     var chunk = list.splice(0, 5);        /* five at a time, not twenty-one at once */
     Promise.all(chunk.map(backfillDay)).then(step, step);
   })();
+}
+
+/* How long since the last pump and the last breastfeed, as she used to type by hand on every
+   session. Worked out each time and never stored: correct an earlier entry and this follows,
+   where words in a note would go stale. Half a day back is as far as it looks. Beyond that
+   it is likelier to be a gap in the log than a gap in the night. */
+function sinceWords(ms) {
+  var out = [];
+  function last(pred, words) {
+    var r = live().filter(function (x) { return x.ms < ms && ms - x.ms <= 12 * 3600000 && pred(x); }).pop();
+    if (r) out.push(dur(ms - r.ms) + ' after ' + words + (r.note === 'left' || r.note === 'right' ? ' (' + r.note + ')' : ''));
+  }
+  last(function (x) { return x.type === 'pump'; }, 'pump');
+  last(function (x) { return x.type === 'feed' && x.subtype === 'breast'; }, 'latch');
+  return out.join(' · ');
+}
+function paintSince() {
+  var w = sinceWords(Date.parse($('pm-date').value + 'T' + $('pm-time').value + ':00+08:00'));
+  $('pm-since').hidden = !w;
+  $('pm-since').textContent = w;
 }
 
 function pumpDays(n) {
@@ -3542,16 +3567,13 @@ function renderPump() {
           wkDays ? 'ml over ' + wkDays + (wkDays === 1 ? ' day' : ' days') : 'nothing yet',
           false);
 
-  $('pump-hint').innerHTML = s.untimedLatch
-    ? '<b>' + s.untimedLatch + ' of today’s ' + s.latches + ' breastfeed' +
+  $('pump-hint').hidden = !s.untimedLatch;
+  $('pump-hint').innerHTML = !s.untimedLatch ? '' :
+    '<b>' + s.untimedLatch + ' of today’s ' + s.latches + ' breastfeed' +
       (s.latches === 1 ? '' : 's') + ' carr' + (s.untimedLatch === 1 ? 'ies' : 'y') +
       ' no minutes</b>, so today’s time at the breast is an undercount — which matters ' +
       'here, because it is the figure that explains a low pumping day. Tap <b>Fix</b> ' +
-      'on that feed in the <b>Log</b> tab to add them.'
-    : 'Expressing is counted here and nowhere else. What he actually drinks, expressed ' +
-      'milk included, stays on the <b>Log</b> tab — the two are never added together. ' +
-      'Minutes at the breast sit beside the volume because the more he takes directly, ' +
-      'the less there is left to express.';
+      'on that feed in the <b>Log</b> tab to add them.';
 
   /* ── the chart ── */
   var st = pumpDays(PUMP_BARS).map(pumpStats);
@@ -3574,8 +3596,7 @@ function renderPump() {
             : '<i>—</i>') + '</span>' +
         '</div>';
       }).join('') + '</div>'
-    : '<p class="info">Nothing expressed in the last three weeks. Log a session above, ' +
-      'or type up a page of the notebook at the bottom of this tab.</p>';
+    : '<p class="info">Nothing expressed in the last three weeks. Log a session above.</p>';
   $('pump-barnote').innerHTML = anyMl
     ? 'Three weeks, oldest at the top. Millilitres above, minutes he spent at the ' +
       'breast below. The two are scaled separately, so the chart answers <b>which days ' +
@@ -3615,18 +3636,19 @@ function renderPump() {
   $('pm-next').disabled = d >= today;
   $('pm-today').hidden = d === today;
   $('pump-rows').innerHTML = x.rows.length
-    ? x.rows.slice().reverse().map(function (r) { return rowHtml(r, false); }).join('') +
+    ? x.rows.slice().reverse().map(function (r) { return rowHtml(r, false, sinceWords(r.ms)); }).join('') +
       '<p class="info">' + x.n + (x.n === 1 ? ' session' : ' sessions') + ', ' + x.ml +
       ' ml.</p>'
     : '<p class="info">No sessions logged on ' + esc(dayLabel(d)) + '.</p>';
 
-  paintPmHow();
+  paintPmKit();
   paintPmSum();
+  paintSince();
 }
 
 /* One place that draws a kit chip row, used by all three forms. A hand expression uses no
    machine, so the row is hidden rather than showing a choice that means nothing. */
-/* The additions row, drawn the same way in the sheet, the Book form and the correction
+/* The additions row, drawn the same way in the sheet, the earlier-day form and the correction
    box. Multi-select: both can go into one bottle, which is the whole reason this is not
    a single-choice subtype. */
 function addChips(id, attr, set) {
@@ -3651,12 +3673,7 @@ function kitChips(id, attr, chosen) {
   }).join('');
 }
 
-function paintPmHow() {
-  $('pm-how').innerHTML = PM_HOW.map(function (h) {
-    return '<button class="chip" data-how="' + h[0] + '" aria-pressed="' +
-           (h[0] === pmHow ? 'true' : 'false') + '">' + h[1] + '</button>';
-  }).join('');
-  $('pm-kit-row').hidden = pmHow === 'hand';
+function paintPmKit() {
   kitChips('pm-kit', 'kit', pmKit);
   $('pm-presets').innerHTML = PM_PRESETS.map(function (v) {
     return '<button class="chip" data-pmset="' + v + '">' + v + '</button>';
@@ -3669,8 +3686,8 @@ function paintPmHow() {
    disagreed with the sides was refused at save time - correct, but it made you do
    arithmetic the machine was already doing.
 
-   Shared by the Pump tab, the Book form and the correction box, so the rule is the same
-   wherever a split can be entered. `hintId` is optional; the Book form and the correction
+   Shared by the Pump tab, the earlier-day form and the correction box, so the rule is the same
+   wherever a split can be entered. `hintId` is optional; the earlier-day form and the correction
    box have no room for a line of prose. */
 function autoTotal(lId, rId, totId, hintId) {
   var l = numOrNull($(lId).value), r = numOrNull($(rId).value);
@@ -3702,303 +3719,10 @@ function shiftPumpDay(by) {
   renderPump();
 }
 
-/* ═══════════════════════ reading up a page of notes ═══════════════════════
-   The notebook is the source of truth and it is written in prose, one day to a line:
-
-     14 Oct: 50mL pump, 50mL pump
-     15 Oct: 80mL pump (no overnight latch), 30mL (power pump after latching)
-
-   What this reads, and what it refuses to guess at, matters more than how clever it is:
-   the alternative to being strict here is a month of wrong numbers nobody notices.
-
-     - Volumes come only from the part before the bracket. "40mL (2h after feed, 10mL from
-       hand expression)" is one 40 ml session, not 50 and not two.
-     - A comma inside a bracket is not a session break.
-     - "5mL x2" is two pumps of 5 ml in that sitting, so 10 ml.
-     - Several volumes in one session — "65mL + 25mL + 15mL" — are one sitting and are
-       summed. Nothing is lost: the line goes into `raw` verbatim, and `raw` is kept
-       forever.
-     - A left/right split in the bracket IS read into `ml_l`/`ml_r`, but only when it
-       accounts for the whole session: one pair per volume, each pair adding up to its
-       own volume. She confirmed the pair is left then right. Where the arithmetic does
-       not close - "70mL (..., 25/40mL, 5mL from hand expression)", where the 5 ml
-       belongs to no side - no side is recorded at all, because a wrong side is worse
-       than no side and the text is kept either way.
-     - The machine is not written down, and she says to take it as the Spectra unless the
-       line says otherwise. That is her assertion about her own history, not a guess by
-       this code, so it is applied and then named on the preview.
-     - "50/65mL" before the bracket could be two readings or one split, so the session is
-       left unread rather than resolved by guesswork.
-     - Times are hardly ever written down. One stated with am or pm is used; otherwise the
-       day's sessions are spread evenly through it and each entry carries
-       `time not recorded` in its note, so an invented timestamp can never pass for a
-       recorded one.
-     - A day that already has sessions is skipped, not added to. Pasting the same page
-       twice is the easiest way to double a month of figures. */
-
-var MONTHS = { jan: 0, feb: 1, mar: 2, apr: 3, may: 4, jun: 5, jul: 6,
-               aug: 7, sep: 8, oct: 9, nov: 10, dec: 11 };
-
-/* Split on commas that are not inside brackets. */
-function splitTop_(s) {
-  var out = [], buf = '', depth = 0;
-  for (var i = 0; i < s.length; i++) {
-    var c = s.charAt(i);
-    if (c === '(') depth++;
-    else if (c === ')') depth = Math.max(0, depth - 1);
-    else if (c === ',' && depth === 0) { out.push(buf); buf = ''; continue; }
-    buf += c;
-  }
-  out.push(buf);
-  return out.map(function (x) { return x.trim(); }).filter(function (x) { return !!x; });
-}
-
-/* "14 Oct" with no year is the most recent 14 October that is not in the future. */
-function dayFromDM_(d, mon, nowMs) {
-  var y = Number(sgParts(nowMs).year);
-  var limit = daySG(nowMs);
-  for (var k = 0; k < 2; k++) {
-    var iso = y + '-' + ('0' + (mon + 1)).slice(-2) + '-' + ('0' + d).slice(-2);
-    if (isNaN(Date.parse(iso + 'T12:00:00+08:00'))) return '';
-    if (iso <= limit) return iso;
-    y--;
-  }
-  return '';
-}
-
-/* Everything after the session's own bracket closes still belongs to it - the notebook
-   ends lines with things like "| midnight latch without top up" - so it is kept rather
-   than dropped on the floor along with the stray bracket. */
-function noteOf_(chunk, paren) {
-  if (paren === -1) return '';
-  var depth = 0, close = -1;
-  for (var j = paren; j < chunk.length; j++) {
-    if (chunk.charAt(j) === '(') depth++;
-    else if (chunk.charAt(j) === ')') { depth--; if (!depth) { close = j; break; } }
-  }
-  var inside = (close === -1 ? chunk.slice(paren + 1) : chunk.slice(paren + 1, close)).trim();
-  var after = close === -1 ? '' : chunk.slice(close + 1).replace(/^[\s|,.;:-]+/, '').trim();
-  return [inside, after].filter(function (x) { return !!x; }).join(' · ');
-}
-
-/* A millilitre figure left sitting in the note, which is neither one half of a left/right
-   split nor called hand expression, is usually a second session written inside the first
-   one's bracket. It is not resolved either way: the session that was read is kept, and the
-   leftover is named on the preview for her to decide about. */
-function strayMl_(note) {
-  var re = /(^|[^\d\/])(\d+(?:\.\d+)?)\s*ml\b/gi, m;
-  while ((m = re.exec(note))) {
-    var after = note.slice(m.index + m[0].length, m.index + m[0].length + 24);
-    if (/hand\s*express/i.test(after)) continue;
-    return m[2] + ' ml';
-  }
-  return '';
-}
-
-function readSession_(chunk) {
-  var paren = chunk.indexOf('(');
-  var head = (paren === -1 ? chunk : chunk.slice(0, paren)).trim();
-  var note = noteOf_(chunk, paren);
-  if (/\d\s*\/\s*\d/.test(head)) return null;        /* two readings, or one split? */
-  var re = /(\d+(?:\.\d+)?)\s*ml\b\s*(?:x\s*(\d+))?/gi, m, vols = [], tail = 0;
-  while ((m = re.exec(head))) {
-    var times = m[2] ? Math.max(1, Math.min(20, parseInt(m[2], 10))) : 1;
-    for (var i = 0; i < times; i++) vols.push(parseFloat(m[1]));
-    tail = m.index + m[0].length;
-  }
-  if (!vols.length) return null;
-  /* With no bracket, anything written after the last volume is the note. The method words
-     are dropped from it because they are already carried as the subtype. */
-  if (!note) {
-    note = head.slice(tail).replace(/^[\s+|,.;:-]+/, '')
-               .replace(/^(hand\s*expression|power\s*pump(ing)?|pump(ing|ed)?)\b[\s|,.;:-]*/i, '')
-               .trim();
-  }
-  var ml = vols.reduce(function (a, v) { return a + v; }, 0);
-
-  /* The per-side split, taken only when it accounts for every volume in the sitting:
-     "65mL + 25mL + 15mL (..., 30/35mL, 10/15mL, 5/10mL)" is three pumps and three pairs,
-     each adding up to its own pump, so the sides total 45 and 60. One pair short, or one
-     that does not add up, and no side is recorded. */
-  var pre = /(\d+(?:\.\d+)?)\s*\/\s*(\d+(?:\.\d+)?)\s*ml\b/gi, pm, pairs = [];
-  while ((pm = pre.exec(note))) pairs.push([parseFloat(pm[1]), parseFloat(pm[2])]);
-  var ml_l = null, ml_r = null;
-  if (pairs.length && pairs.length === vols.length &&
-      pairs.every(function (pr, i) { return Math.abs(pr[0] + pr[1] - vols[i]) < 0.05; })) {
-    ml_l = Math.round(pairs.reduce(function (a, pr) { return a + pr[0]; }, 0) * 10) / 10;
-    ml_r = Math.round(pairs.reduce(function (a, pr) { return a + pr[1]; }, 0) * 10) / 10;
-  }
-  /* "hand expression" only counts as the method when it describes the session itself,
-     before the bracket. Inside it, it is usually a few ml of a larger pump. "power pump"
-     is nearly always written inside the bracket, so that one is read from the whole. */
-  var how = /hand\s*express/i.test(head) ? 'hand'
-          : (/power\s*pump/i.test(chunk) ? 'power' : '');
-  /* A time only counts with am or pm on it. Without that, "after 6+h" and "19mm" are
-     both numbers next to the word "at". */
-  var tm = note.match(/(?:^|[^\d])(\d{1,2})(?:[.:](\d{2}))?\s*(am|pm)\b/i);
-  var hh = null, mm = 0;
-  if (tm) {
-    hh = parseInt(tm[1], 10) % 12;
-    if (tm[3].toLowerCase() === 'pm') hh += 12;
-    mm = tm[2] ? parseInt(tm[2], 10) : 0;
-  }
-  /* Hand expression uses no machine. Everything else is the Spectra unless the line
-     names the other one - her instruction, surfaced on the preview rather than applied
-     quietly. */
-  var kit = how === 'hand' ? '' : (/imani/i.test(chunk) ? 'imani' : 'spectra');
-  return {
-    ml: Math.round(ml * 10) / 10, pumps: vols.length, how: how,
-    ml_l: ml_l, ml_r: ml_r, kit: kit,
-    note: note, raw: chunk.trim(), hh: hh, mm: mm, stray: strayMl_(note)
-  };
-}
-
-function parsePumpNotes(text, nowMs) {
-  nowMs = nowMs || Date.now();
-  var out = { days: [], unread: [] };
-  /* A wrapped line belongs to the day above it. Her notebook wraps mid-day constantly. */
-  var lines = [];
-  String(text || '').split('\n').forEach(function (ln) {
-    var t = ln.trim();
-    if (!t) return;
-    if (/^\d{1,2}\s*[A-Za-z]{3,}\s*:/.test(t)) lines.push(t);
-    else if (lines.length) lines[lines.length - 1] += ' ' + t;
-    else out.unread.push(t);
-  });
-
-  lines.forEach(function (ln) {
-    var m = ln.match(/^(\d{1,2})\s*([A-Za-z]{3,})\s*:\s*(.*)$/);
-    var mon = MONTHS[m[2].slice(0, 3).toLowerCase()];
-    var day = mon === undefined ? '' : dayFromDM_(Number(m[1]), mon, nowMs);
-    if (!day) { out.unread.push(ln); return; }
-
-    var sessions = [], unread = [];
-    splitTop_(m[3]).forEach(function (c) {
-      var ses = readSession_(c);
-      if (ses) sessions.push(ses); else unread.push(c);
-    });
-    if (!sessions.length && !unread.length) return;
-
-    /* Give the ones with no stated time a slot, evenly through the day from 04:00, and
-       say so on the entry. Clamped to now, so importing today cannot date a session into
-       the future. */
-    sessions.forEach(function (ses, i) {
-      if (ses.hh === null) {
-        ses.hh = Math.min(23, 4 + Math.round((i + 0.5) * 19 / sessions.length));
-        ses.mm = 0;
-        ses.guessed = true;
-      }
-      var ms = Date.parse(day + 'T' + ('0' + ses.hh).slice(-2) + ':' +
-                          ('0' + ses.mm).slice(-2) + ':00+08:00');
-      if (isNaN(ms)) ms = Date.parse(day + 'T12:00:00+08:00');
-      if (ms > nowMs) { ms = nowMs; ses.guessed = true; }
-      ses.ms = ms;
-    });
-    sessions.sort(function (a, b) { return a.ms - b.ms; });
-
-    out.days.push({
-      day: day, sessions: sessions, unread: unread,
-      ml: Math.round(sessions.reduce(function (a, x) { return a + x.ml; }, 0) * 10) / 10,
-      had: pumpOf(day).length
-    });
-  });
-  out.days.sort(function (a, b) { return a.day < b.day ? -1 : 1; });
-  return out;
-}
-
-function renderImportPreview() {
-  var box = $('pm-preview'), act = $('pm-imp-act');
-  if (!impResult) { box.innerHTML = ''; act.hidden = true; return; }
-  var r = impResult;
-  var willAdd = 0, willDays = 0;
-  r.days.forEach(function (d) {
-    if (d.had || !d.sessions.length) return;
-    willAdd += d.sessions.length; willDays++;
-  });
-
-  var html = '';
-  r.days.forEach(function (d) {
-    var skip = !!d.had;
-    html += '<div class="pvd' + (skip ? ' skip' : '') + '">' + esc(dayLabel(d.day)) +
-            '<em>' + (skip
-              ? 'skipped — already has ' + d.had + (d.had === 1 ? ' session' : ' sessions')
-              : !d.sessions.length
-                ? 'nothing read'
-                : d.ml + ' ml in ' + d.sessions.length +
-                  (d.sessions.length === 1 ? ' session' : ' sessions')) + '</em></div>';
-    if (skip) return;
-    d.sessions.forEach(function (s) {
-      var how = LABELS['pump/' + s.how] || LABELS['pump/'];
-      html += '<div class="pvs"><b>' + hhmm(s.ms) + (s.guessed ? '?' : '') + '</b>' +
-              '<span>' + esc(how) + ' ' + s.ml + ' ml' +
-              (s.ml_l !== null ? ' (L ' + s.ml_l + ' / R ' + s.ml_r + ')' : '') +
-              (s.kit ? ' · ' + esc(KIT_LABEL[s.kit] || s.kit) : '') +
-              (s.pumps > 1 ? ' <span style="color:var(--ink-faint)">(' + s.pumps +
-                             ' pumps in the sitting)</span>' : '') +
-              (s.note ? '<em>' + esc(s.note) + '</em>' : '') +
-              (s.guessed ? '<em>time not recorded — placed here</em>' : '') +
-              (s.stray ? '<em style="color:var(--amber)">the note also mentions ' +
-                         esc(s.stray) + ' — check whether that was a session of its own ' +
-                         'and add it by hand</em>' : '') +
-              '</span></div>';
-    });
-    d.unread.forEach(function (u) {
-      html += '<div class="pvs"><b>?</b><span style="color:var(--amber)">not read: ' +
-              esc(u) + '<em>two readings or one split — key this one in by hand</em>' +
-              '</span></div>';
-    });
-  });
-  r.unread.forEach(function (u) {
-    html += '<div class="pvd skip">Not a day<em>' + esc(u.slice(0, 40)) + '</em></div>';
-  });
-
-  box.innerHTML = html
-    ? '<div class="pv">' + html + '</div>' +
-      '<p class="info">' + (willAdd
-        ? '<b>' + willAdd + (willAdd === 1 ? ' session' : ' sessions') + ' across ' +
-          willDays + (willDays === 1 ? ' day' : ' days') + '</b> will be saved. A time ' +
-          'marked <b>?</b> was not in your notes — the sessions are spread through the ' +
-          'day in the order you wrote them, and each one says so in its note. Nothing ' +
-          'has been saved yet.'
-        : 'Nothing new to save.') +
-      (willAdd ? ' A left/right pair in the brackets is read as <b>left then right</b>, ' +
-                 'and only when it adds up to the session. Anything not hand expressed ' +
-                 'is recorded as the <b>Spectra</b>, as you said to assume.' : '') + '</p>'
-    : '<p class="info">Nothing in there looked like a day of notes. A line has to start ' +
-      'with a date and a colon, like <code>14 Oct:</code>.</p>';
-  act.hidden = !willAdd;
-}
-
-function savePumpImport() {
-  if (!impResult) return;
-  var added = 0, days = 0;
-  impResult.days.forEach(function (d) {
-    if (d.had) return;
-    d.sessions.forEach(function (s) {
-      var note = [s.note, s.guessed ? 'time not recorded' : ''].filter(function (x) { return !!x; }).join(' · ');
-      add('pump', s.how, s.ml, 'ml', note, s.raw, s.ms,
-          { ml_l: s.ml_l, ml_r: s.ml_r, pump_dev: s.kit });
-      added++;
-    });
-    days++;
-  });
-  impResult = null;
-  $('pm-imp').value = '';
-  renderImportPreview();
-  render(); renderPump(); paintSync(); renderDiag(); buzz();
-  toast('<b>' + added + (added === 1 ? ' session' : ' sessions') + '</b> added across ' +
-        days + (days === 1 ? ' day' : ' days') + '. Syncing them now.');
-  flush();
-}
-
-/* ───── the book ─────
-   Reconciling the app against the paper book. Three things the daily screens cannot do:
-   show every day that has ever been written, open any one of them, and add a record at
-   a date and time of your choosing.
-
-   The day index is one request: data/events/ holds a folder per day, so listing it gives
-   the complete history without reading a single entry. Days this phone holds but has not
-   pushed are folded in, so an unsynced day is not invisible here. */
+/* ───── an earlier day ─────
+   Two things the running log cannot do: open any one day however far back, and add a record
+   at a date and time of your choosing. It was a tab, the Book, while the paper book was
+   being caught up; it is a fold on the Summary now that it is needed once a fortnight. */
 
 var bkKit     = 'spectra';  /* which machine a back-dated pump session used */
 var bkAdds    = {};         /* what went into a back-dated bottle */
@@ -4022,14 +3746,6 @@ function loadRepoDays() {
     .catch(function () { bookBusy = false; repoDays = repoDays || []; renderBook(); });
 }
 
-/* Every day worth offering: in the repo, or held here and not yet pushed. */
-function allDays() {
-  var seen = {};
-  (repoDays || []).forEach(function (d) { seen[d] = true; });
-  entries.forEach(function (r) { seen[daySG(r.ms)] = true; });
-  return Object.keys(seen).sort().reverse();
-}
-
 /* The things that can be logged, built from the same catalogue the buttons use so the two
    can never drift apart. A kind with a unit takes an amount; the rest do not. */
 function bookKinds() {
@@ -4050,11 +3766,7 @@ function bookKinds() {
     });
   }
   ['note', 'med', 'vax', 'milestone'].forEach(function (t) { push(t, '', '', LABELS[t + '/']); });
-  /* Hand expression and power pumping have no tile of their own - they are chips on the
-     Pump tab - so they would otherwise be the one kind of entry that could be logged
-     today but never added after the fact. */
-  push('pump', 'hand', 'ml', LABELS['pump/hand']);
-  push('pump', 'power', 'ml', LABELS['pump/power']);
+  push('pump', '', 'ml', LABELS['pump/']);       /* it has a form on the Pump tab, not a tile */
   out.sort(function (a, b) { return a.label < b.label ? -1 : 1; });
   return out;
 }
@@ -4070,7 +3782,7 @@ function paintBookKind() {
   $('bk-adds-row').hidden = !takesAdds(k.t, k.s);
   addChips('bk-adds', 'bkadd', bkAdds);
   $('bk-lr-row').hidden  = !isPump;
-  $('bk-kit-row').hidden = !isPump || k.s === 'hand';
+  $('bk-kit-row').hidden = !isPump;
   kitChips('bk-kit', 'bkkit', bkKit);
   $('bk-side-row').hidden = !k.sides;
   $('bk-side').innerHTML = k.sides
@@ -4086,6 +3798,7 @@ function paintBookKind() {
 }
 
 function renderBook() {
+  if (!$('older').open) return;
   if (!$('bk-kind').options.length) {
     $('bk-kind').innerHTML = bookKinds().map(function (k) {
       return '<option value="' + esc(k.key) + '">' + esc(k.label) + '</option>';
@@ -4096,29 +3809,9 @@ function renderBook() {
   }
   if (!$('bk-date').value) $('bk-date').value = daySG(Date.now());
 
-  var days = allDays();
-  $('book-note').textContent = configured()
-    ? (repoDays === null ? 'Looking up every day on record…'
-       : days.length + (days.length === 1 ? ' day' : ' days') +
-         ' on record. Tap one to see it beside the book.')
-    : 'Not connected, so only what this phone holds is listed. Set it up to see everything.';
-
-  $('book-days').innerHTML = days.length
-    ? days.map(function (d) {
-        var rows = entries.filter(function (r) { return daySG(r.ms) === d; });
-        var kept = rows.filter(function (r) { return r.type !== 'deleted'; });
-        var inRepo = (repoDays || []).indexOf(d) > -1;
-        return '<button class="bookday" data-bookday="' + d + '"' +
-               ' aria-pressed="' + (d === bookDay ? 'true' : 'false') + '">' +
-               '<b>' + esc(dayLabel(d)) + '</b>' +
-               (inRepo ? '' : '<em>not pushed</em>') +
-               '<span>' + (rows.length ? kept.length + ' here' : 'not loaded') + '</span></button>';
-      }).join('')
-    : '<p class="empty">No days on record yet.</p>';
-
   if (!bookDay) {
     $('book-day-head').textContent = 'Nothing opened';
-    $('book-rows').innerHTML = '<p class="empty">Tap a day above.</p>';
+    $('book-rows').innerHTML = '<p class="empty">Pick a date to see what is logged on it.</p>';
     return;
   }
   $('book-day-head').textContent = dayLabel(bookDay);
@@ -4231,6 +3924,7 @@ function render() {
   renderState(); renderAge(); renderLast(); renderTiles(); renderHomeRecent();
   if (screen === 'cat') renderCat();
   if (!$('pane-sum').hidden) renderSummary();
+  if (!$('pane-baby').hidden) renderBaby();
   paintStory();
   /* The poll calls this every ten seconds, so the pump tab picks up the other phone's
      sessions without being left and re-entered. Only when it is the tab on screen -
@@ -4429,18 +4123,11 @@ function afterWrite(e) {
 
 /* ═══════════════════════ pump tab wiring ═══════════════════════ */
 
-$('pm-how').addEventListener('click', function (e) {
-  var b = e.target.closest('[data-how]');
-  if (!b) return;
-  pmHow = b.dataset.how;
-  paintPmHow();
-});
-
 $('pm-kit').addEventListener('click', function (e) {
   var b = e.target.closest('[data-kit]');
   if (!b) return;
   pmKit = b.dataset.kit;
-  paintPmHow();
+  paintPmKit();
 });
 
 $('pm-presets').addEventListener('click', function (e) {
@@ -4478,17 +4165,15 @@ $('pm-add').addEventListener('click', function () {
   if (tot === null) { toast('How much came out? The total is the figure the trend counts.'); return; }
   if (tot < 0) { toast('A volume cannot be negative.'); return; }
   var words = $('pm-note').value.trim();
-  var how = LABELS['pump/' + pmHow] || LABELS['pump/'];
-  var raw = how.toLowerCase() + ' ' + tot + ' ml' +
+  var raw = LABELS['pump/'].toLowerCase() + ' ' + tot + ' ml' +
             (l !== null || r !== null ? ' l' + (l || 0) + ' r' + (r || 0) : '') +
             (words ? ' ' + words : '');
   /* `dur_min` stays in the contract and is written null. It is no longer asked for - the
      minutes that matter are his at the breast, not hers at the pump - but the field is
      not removed, because that would leave the archive with two row shapes and would
      throw away the few sessions that were logged with it. */
-  var kit = pmHow === 'hand' ? '' : pmKit;
-  var e = add('pump', pmHow, tot, 'ml', words, raw, ms,
-              { ml_l: l, ml_r: r, pump_dev: kit });
+  var e = add('pump', '', tot, 'ml', words, raw, ms,
+              { ml_l: l, ml_r: r, pump_dev: pmKit });
 
   ['pm-ml', 'pm-l', 'pm-r', 'pm-note'].forEach(function (id) { $(id).value = ''; });
   paintPmSum();                       /* hands the total box back, unlocked and empty */
@@ -4499,6 +4184,7 @@ $('pm-add').addEventListener('click', function () {
   flush();
 });
 
+['pm-date', 'pm-time'].forEach(function (id) { $(id).addEventListener('change', paintSince); });
 $('pm-prev').addEventListener('click', function () { shiftPumpDay(-1); });
 $('pm-next').addEventListener('click', function () { shiftPumpDay(1); });
 $('pm-today').addEventListener('click', function () { pumpDay = null; renderPump(); });
@@ -4509,15 +4195,6 @@ $('pump-rows').addEventListener('click', function (e) {
   var f = e.target.closest('[data-fix]');
   if (f) openFix(f.dataset.fix);
 });
-
-$('pm-imp-read').addEventListener('click', function () {
-  impResult = parsePumpNotes($('pm-imp').value, Date.now());
-  renderImportPreview();
-});
-$('pm-imp-clear').addEventListener('click', function () {
-  $('pm-imp').value = ''; impResult = null; renderImportPreview();
-});
-$('pm-imp-save').addEventListener('click', savePumpImport);
 
 /* ═══════════════════════ correcting an entry ═══════════════════════
 
@@ -4699,7 +4376,7 @@ function saveFix() {
   closeFix();
   afterWrite();
   if (!$('pane-pump').hidden) renderPump();
-  if (!$('pane-book').hidden) renderBook();
+  renderBook();
   var moved = daySG(ms) !== oldDay;
   toast('Corrected to <b>' + esc(describe(e)) + '</b>' +
         (moved ? ' on ' + esc(dayLabel(daySG(ms))) : '') + ' at ' + hhmm(e.ms));
@@ -4711,19 +4388,19 @@ var curTab = 'log';
 
 function show(tab) {
   curTab = tab;
-  ['log', 'sum', 'pump', 'book', 'set'].forEach(function (n) {
+  ['log', 'sum', 'pump', 'baby', 'set'].forEach(function (n) {
     $('tab-' + n).setAttribute('aria-selected', n === tab ? 'true' : 'false');
   });
   // every pane set explicitly, so two can never be visible at once
   $('pane-home').hidden = !(tab === 'log' && screen === 'home');
   $('pane-cat').hidden  = !(tab === 'log' && screen === 'cat');
-  var under = statsOpen || growthOpen || milesOpen;      /* a screen open on top of the Summary */
-  $('pane-sum').hidden   = !(tab === 'sum' && !under);
-  $('pane-growth').hidden = !(tab === 'sum' && growthOpen);
+  var under = growthOpen || milesOpen;      /* a screen open on top of Baby */
+  $('pane-sum').hidden   = !(tab === 'sum' && !statsOpen);
   $('pane-stats').hidden = !(tab === 'sum' && statsOpen);
-  $('pane-miles').hidden = !(tab === 'sum' && milesOpen);
+  $('pane-baby').hidden   = !(tab === 'baby' && !under);
+  $('pane-growth').hidden = !(tab === 'baby' && growthOpen);
+  $('pane-miles').hidden  = !(tab === 'baby' && milesOpen);
   $('pane-pump').hidden = tab !== 'pump';
-  $('pane-book').hidden = tab !== 'book';
   $('pane-set').hidden  = tab !== 'set';
   if (tab === 'pump') {
     /* Open on today at the current time. A session is nearly always logged just after it
@@ -4734,16 +4411,12 @@ function show(tab) {
     pumpBackfill();
   }
   if (tab === 'sum' && statsOpen) renderStats();
-  if (tab === 'sum' && growthOpen) renderGrowth();
-  if (tab === 'sum' && milesOpen) renderMiles();
-  if (tab === 'sum' && !under) renderSummary();
+  if (tab === 'sum' && !statsOpen) { renderSummary(); pumpBackfill(); }
+  if (tab === 'baby' && growthOpen) renderGrowth();
+  if (tab === 'baby' && milesOpen) renderMiles();
+  if (tab === 'baby' && !under) renderBaby();
   if (tab === 'set') { renderFirstRun(); renderDiag(); checkBuild(false); }
-  if (tab === 'sum' && !under) startLogObserver();
-  if (tab === 'book') {
-    renderBook();
-    paintBookKind();
-    if (repoDays === null) loadRepoDays();
-  }
+  if (tab === 'sum' && !statsOpen) startLogObserver();
 }
 
 function goCat(name) {
@@ -4790,15 +4463,11 @@ $('pane-home').addEventListener('click', function (e) {
   if (f) openFix(f.dataset.fix);
 });
 $('cat-back').addEventListener('click', goHome);
-['log', 'sum', 'pump', 'book', 'set'].forEach(function (n) {
+['log', 'sum', 'pump', 'baby', 'set'].forEach(function (n) {
   $('tab-' + n).addEventListener('click', function () {
-    /* Milestones can be opened from any tab, so a tap on any tab puts it away. */
-    var hadMiles = milesOpen;
-    milesOpen = false;
+    /* A tap on any tab puts away whatever screen was open on top of one. */
+    milesOpen = growthOpen = statsOpen = false;
     if (n === 'log' && screen === 'cat') { goHome(); return; }
-    /* Tapping Summary while the story is open goes back to the summary, the same way
-       tapping Log while a category is open goes back to the tiles. */
-    if (n === 'sum' && (statsOpen || growthOpen || hadMiles)) { statsOpen = growthOpen = false; show('sum'); return; }
     show(n);
   });
 });
@@ -4812,14 +4481,14 @@ $('go-stats').addEventListener('click', function () {
      recent weeks dressed up as a lifetime. */
   statsLoadAll(false);
 });
-$('sum-growth').addEventListener('click', function (e) {
+$('baby-growth').addEventListener('click', function (e) {
   if (!e.target.closest('#go-growth')) return;
   growthOpen = true;
-  show('sum');
+  show('baby');
   $('pane-growth').scrollTop = 0;
   statsLoadAll(false);        /* every measurement, both phones, not just the recent days */
 });
-$('growth-back').addEventListener('click', function () { growthOpen = false; show('sum'); });
+$('growth-back').addEventListener('click', function () { growthOpen = false; show('baby'); });
 $('growth-kind').addEventListener('click', function (e) {
   var b = e.target.closest('[data-gkind]');
   if (!b) return;
@@ -4840,7 +4509,7 @@ $('growth-span').addEventListener('click', function (e) {
   });
 });
 $('age').addEventListener('click', openMiles);
-$('sum-miles').addEventListener('click', function (e) { if (e.target.closest('#go-miles')) openMiles(); });
+$('baby-miles').addEventListener('click', function (e) { if (e.target.closest('#go-miles')) openMiles(); });
 $('miles-back').addEventListener('click', function () { milesOpen = false; show(milesFrom); });
 $('pane-miles').addEventListener('click', function (e) {
   var x = e.target.closest('[data-del]'), m = e.target.closest('[data-ms]'), w = e.target.closest('[data-mswhen]');
@@ -5029,9 +4698,18 @@ $('cat-recent').addEventListener('click', function (e) {
   var f = e.target.closest('[data-fix]');
   if (f) openFix(f.dataset.fix);
 });
-$('book-days').addEventListener('click', function (e) {
-  var b = e.target.closest('[data-bookday]');
-  if (b) openBookDay(b.dataset.bookday);
+$('older').addEventListener('toggle', function () { renderBook(); paintBookKind(); });
+$('bk-date').addEventListener('change', function () { if (this.value) openBookDay(this.value); });
+$('sum-sleep').addEventListener('click', function (e) {
+  /* A five-minute nap is a sliver no thumb can hit, so a tap takes the nearest one. */
+  var row = e.target.closest('.t'), best = null, gap = 0;
+  if (!row) return;
+  [].forEach.call(row.querySelectorAll('[data-nap]'), function (b) {
+    var q = b.getBoundingClientRect(), g = Math.max(q.left - e.clientX, e.clientX - q.right, 0);
+    if (!best || g < gap) { best = b; gap = g; }
+  });
+  if (e.target.dataset.nap) best = e.target;          /* a keyboard has no x to measure from */
+  if (best) toast(best.dataset.nap);
 });
 
 $('book-rows').addEventListener('click', function (e) {
@@ -5111,7 +4789,7 @@ $('bk-add').addEventListener('click', function () {
 
   var e = add(k.t, k.s, value, k.unit, textOnly ? words : note, raw, ms,
               { ml_l: ml_l, ml_r: ml_r,
-                pump_dev: (k.t === 'pump' && k.s !== 'hand') ? bkKit : '',
+                pump_dev: k.t === 'pump' ? bkKit : '',
                 added: bkAdded });
   ['bk-amt', 'bk-note', 'bk-l', 'bk-r'].forEach(function (id) { $(id).value = ''; });
   autoTotal('bk-l', 'bk-r', 'bk-amt');

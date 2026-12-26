@@ -1,5 +1,5 @@
-// The Book tab: every day on record, opening any of them, and adding a record at a date
-// and time of your choosing - the workflow of checking the app against the paper book.
+// An earlier day, folded away under The log on the Summary: opening any day however far
+// back, and adding a record at a date and time of your choosing.
 const { chromium } = require('playwright');
 const http=require('http'),fs=require('fs'),path=require('path'),url=require('url');
 const ROOT=path.resolve(__dirname,'..','..');
@@ -54,21 +54,15 @@ const t=(n,got,want)=>{const ok=String(got)===String(want);if(!ok)fail++;
   await page.waitForTimeout(600);
 
   console.log('--- the tab exists and is out of the daily way ---');
-  t('there is a Book tab', await page.isVisible('#tab-book'), true);
+  t('the Book tab has gone', await page.locator('#tab-book').count(), 0);
   t('the Log tab is still the one you land on', await page.getAttribute('#tab-log','aria-selected'), 'true');
 
-  await page.click('#tab-book'); await page.waitForTimeout(1500);
-
-  console.log('--- every day on record, from one request ---');
-  const days = await page.evaluate(()=>[...document.querySelectorAll('[data-bookday]')].map(e=>e.dataset.bookday));
-  console.log('   days listed:', JSON.stringify(days));
-  t('all five days in the repo are listed', days.length >= 5, true);
-  t('the oldest reaches back three weeks', days[days.length-1], '2026-10-05');
-  t('newest first', days[0] >= days[1], true);
-  t('it took one listing of data/events', calls.filter(c=>c==='GET data/events').length, 1);
+  await page.click('#tab-sum'); await page.waitForTimeout(1500);
+  t('folded until asked for', await page.isVisible('#bk-date'), false);
+  await page.click('#older > summary'); await page.waitForTimeout(300);
 
   console.log('--- opening a day from three weeks ago ---');
-  await page.click('[data-bookday="2026-10-05"]'); await page.waitForTimeout(1500);
+  await page.fill('#bk-date','2026-10-05'); await page.waitForTimeout(1500);
   const rows = ((await page.textContent('#book-rows'))||'').replace(/\s+/g,' ');
   t('its entries are fetched and shown', /Breastfeed 20 min/.test(rows), true);
   t('with who logged it', /Des/i.test(rows), true);
@@ -118,8 +112,7 @@ const t=(n,got,want)=>{const ok=String(got)===String(want);if(!ok)fail++;
   await page.fill('#bk-time','11:00');
   await page.click('#bk-add'); await page.waitForTimeout(1500);
   t('the day now exists in the repo', !!repoFiles['data/events/2026-10-09/simon.jsonl'], true);
-  const listed = await page.evaluate(()=>[...document.querySelectorAll('[data-bookday]')].map(e=>e.dataset.bookday));
-  t('and it has appeared in the index', listed.indexOf('2026-10-09') > -1, true);
+  t('and it is listed on the day opened', /11:00/.test(await page.textContent('#book-rows')), true);
 
   console.log('--- a note in my own words ---');
   await page.selectOption('#bk-kind','note/'); await page.waitForTimeout(200);

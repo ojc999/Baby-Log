@@ -119,14 +119,8 @@ const parse=s=>{const m=s.match(/rgba?\(([\d.]+),\s*([\d.]+),\s*([\d.]+)/);retur
     await page.evaluate(()=>{const b=document.getElementById('stats-back'); b&&b.click();});
     await page.waitForTimeout(300);
 
-    // the Pump tab: the chart numbers and the import preview are coloured, not plain ink
+    // the Pump tab: the chart numbers are coloured, not plain ink
     await page.click('#tab-pump'); await page.waitForTimeout(500);
-    await page.evaluate(()=>{
-      const b=document.querySelector('#pm-imp');
-      b.value='12 Oct: 11mL hand expression\n13 Oct: 22mL pump (power pump after latch)';
-      document.querySelector('#pm-imp-read').click();
-    });
-    await page.waitForTimeout(400);
     const lowP = await page.evaluate(()=>{
       const out=[];
       const bgOf=el=>{let n=el;while(n){const c=getComputedStyle(n).backgroundColor;
@@ -142,13 +136,13 @@ const parse=s=>{const m=s.match(/rgba?\(([\d.]+),\s*([\d.]+),\s*([\d.]+)/);retur
     low.push(...lowP);
     await page.screenshot({path:`${SH}/${scheme}-pump.png`,fullPage:true});
 
-    // the Book tab, which has its own day-index styling
-    await page.click('#tab-book'); await page.waitForTimeout(500);
+    // the Summary: the sleep chart, and the earlier-day form folded under the log
+    await page.click('#tab-sum'); await page.waitForTimeout(300); await page.click('#older > summary');
     const lowB = await page.evaluate(()=>{
       const out=[];
       const bgOf=el=>{let n=el;while(n){const c=getComputedStyle(n).backgroundColor;
         if(c&&!/rgba\(0, 0, 0, 0\)|transparent/.test(c))return c;n=n.parentElement}return 'rgb(255,255,255)'};
-      for(const el of document.querySelectorAll('#pane-book button,#pane-book h2,#pane-book b,#pane-book span,#pane-book em,#pane-book p,#pane-book label')){
+      for(const el of document.querySelectorAll('#pane-sum button,#pane-sum h2,#pane-sum b,#pane-sum span,#pane-sum em,#pane-sum p,#pane-sum label')){
         const txt=(el.textContent||'').trim(); if(!txt||el.children.length)continue;
         const r=el.getBoundingClientRect(); if(r.width<2||r.height<2)continue;
         const cs=getComputedStyle(el);

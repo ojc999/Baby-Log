@@ -46,7 +46,7 @@ async function open_(b,o){
   await page.clock.install({time:NOW});
   await page.goto('http://localhost:8972/',{waitUntil:'domcontentloaded'});
   await page.waitForTimeout(400);
-  await page.click('#tab-sum'); await page.waitForTimeout(200);
+  await page.click('#tab-baby'); await page.waitForTimeout(200);
   return page;
 }
 const table=p=>p.evaluate(()=>[...document.querySelectorAll('#growth-rows tr')].slice(1).map(r=>[...r.cells].map(c=>c.textContent).join('|')));
@@ -58,7 +58,7 @@ const table=p=>p.evaluate(()=>[...document.querySelectorAll('#growth-rows tr')].
   console.log('--- from the Growth section, with the whole record behind it ---');
   let page=await open_(b,{});
   await page.click('#go-growth'); await page.waitForTimeout(1200);
-  t('it opens over the Summary', await page.evaluate(()=>[$('pane-growth').hidden,$('pane-sum').hidden].join()), 'false,true');
+  t('it opens over the Baby tab', await page.evaluate(()=>[$('pane-growth').hidden,$('pane-baby').hidden].join()), 'false,true');
   let rows=await table(page); console.log('   ',JSON.stringify(rows));
   t('all four weighings, two of them fetched from the repo', rows.length, 4);
   t('date of birth taken from the weight noted at birth', await page.inputValue('#growth-dob'), '2026-01-10');
@@ -116,10 +116,10 @@ const table=p=>p.evaluate(()=>[...document.querySelectorAll('#growth-rows tr')].
   page=await open_(b,{});
   await page.click('#go-growth'); await page.waitForTimeout(300);
   await page.click('#growth-back'); await page.waitForTimeout(150);
-  t('Back returns to the Summary', await page.isVisible('#sum-growth'), true);
-  await page.click('#go-growth'); await page.click('#tab-sum'); await page.waitForTimeout(150);
-  t('so does the Summary tab', await page.isVisible('#sum-growth'), true);
-  await page.click('#go-stats'); await page.waitForTimeout(200);
+  t('Back returns to the Baby tab', await page.isVisible('#baby-growth'), true);
+  await page.click('#go-growth'); await page.click('#tab-baby'); await page.waitForTimeout(150);
+  t('so does the Baby tab', await page.isVisible('#baby-growth'), true);
+  await page.click('#tab-sum'); await page.click('#go-stats'); await page.waitForTimeout(200);
   t('and the whole story still opens on its own', await page.evaluate(()=>[$('pane-stats').hidden,$('pane-growth').hidden].join()), 'false,true');
   await page.context().close();
 

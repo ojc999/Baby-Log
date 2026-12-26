@@ -116,16 +116,10 @@ const rowsIn=p=>{const f=repoFiles[p];return f?Buffer.from(f.content,'base64').t
   t('the kit row is on screen', await page.isVisible('#pm-kit-row'), true);
   t('with the Spectra already chosen', await page.evaluate(()=>
     document.querySelector('#pm-kit [data-kit="spectra"]').getAttribute('aria-pressed')), 'true');
-  await page.click('#pm-how [data-how="hand"]'); await page.waitForTimeout(200);
-  t('hand expression hides it, since it uses no machine',
-     await page.isVisible('#pm-kit-row'), false);
-  await page.click('#pm-how [data-how="power"]'); await page.waitForTimeout(200);
-  t('a power pump brings it back, because you power pump on a machine',
-     await page.isVisible('#pm-kit-row'), true);
+  t('nothing asks how: hand, pump and power are one thing now', await page.locator('#pm-how').count(), 0);
   await page.click('#pm-kit [data-kit="imani"]'); await page.waitForTimeout(200);
   t('and the other one can be chosen', await page.evaluate(()=>
     document.querySelector('#pm-kit [data-kit="imani"]').getAttribute('aria-pressed')), 'true');
-  await page.click('#pm-how [data-how=""]');
   await page.click('#pm-kit [data-kit="spectra"]'); await page.waitForTimeout(200);
 
   console.log('--- logging a session, with both its numbers and the split ---');
@@ -251,76 +245,6 @@ const rowsIn=p=>{const f=repoFiles[p];return f?Buffer.from(f.content,'base64').t
   t('the original is kept, struck out', afterFix.filter(r=>r.type==='deleted').length, 1);
   t('and the correction is a new row',
      afterFix.filter(r=>r.type==='pump'&&r.msg_id!=='nb-1'&&r.value===45).length, 1);
-
-  console.log('--- reading up a page of notes ---');
-  const NOTES = ['Breastfeeding',
-    '12 Oct: 11mL hand expression',
-    '13 Oct: 22mL pump (no overnight latch), 33mL (power pump after latching)',
-    '14 Oct: 44mL (2h after feed, 7mL from hand expression)',
-    '15 Oct: 21mL + 13mL + 6mL (2h after latching, 11/10mL, 6/7mL, 3/3mL)',
-    '16 Oct: 23/41mL (2h after latch, 11/30mL)',
-    '17 Oct: 51mL (3h after pump at 4am),',
-    '27mL pump (power pump after latch)'].join('\n');
-  await page.fill('#pm-imp', NOTES);
-  await page.click('#pm-imp-read'); await page.waitForTimeout(400);
-  const pv = (await page.textContent('#pm-preview')).replace(/\s+/g,' ');
-  console.log('   preview:', pv.slice(0,300));
-  t('nothing is saved by reading', await page.evaluate(()=>
-    JSON.parse(localStorage.getItem('babylog.entries.v2')).filter(r=>r.type==='pump'&&r.msg_id!=='nb-1').length), 2);
-  t('the save button appears', await page.isVisible('#pm-imp-save'), true);
-  t('six days read', (await page.$$('#pm-preview .pvd:not(.skip)')).length, 6);
-  t('the day whose only session was unreadable says so', /nothing read/.test(pv), true);
-  t('the heading is reported as not a day', /Not a day/.test(pv), true);
-  t('hand expression is named', /Hand expressed 11 ml/.test(pv), true);
-  t('a power pump is named', /Power pumped 33 ml/.test(pv), true);
-  t('a volume inside the bracket is not added in', /Mum expressed 44 ml/.test(pv), true);
-  t('a sitting of three pumps is one session', /3 pumps in the sitting/.test(pv), true);
-  t('the ambiguous reading is refused by name', /not read: 23\/41mL/.test(pv), true);
-  t('a stated time is used', /04:00/.test(pv), true);
-  t('a placed time says so', /time not recorded/.test(pv), true);
-  t('the wrapped line joined the day above it', await pvDay(page,'17 Oct 2026'), '78 ml in 2 sessions');
-  t('and the total it will save is stated, counting only the days that gain something',
-     /7 sessions across 5 days/.test(pv), true);
-
-  await page.click('#pm-imp-save'); await page.waitForTimeout(4000);
-  const all = await page.evaluate(()=>JSON.parse(localStorage.getItem('babylog.entries.v2')));
-  const imported = all.filter(r=>r.type==='pump'&&r.msg_id!=='nb-1'&&r.ms<Date.parse('2026-10-20T00:00:00+08:00'));
-  t('seven sessions saved', imported.length, 7);
-  t('every one is a pump entry', imported.every(r=>r.type==='pump'&&r.msg_id!=='nb-1'), true);
-  t('none of them invented a duration', imported.every(r=>r.dur_min===null), true);
-  t('the one sitting whose split accounts for it got its sides',
-     imported.filter(r=>r.ml_l===20&&r.ml_r===20).length, 1);
-  t('and the rest, whose splits do not, got none',
-     imported.filter(r=>r.ml_l===null).length, 6);
-  t('everything but the hand expression is recorded as the Spectra',
-     imported.filter(r=>r.pump_dev==='spectra').length, 6);
-  t('and the hand expression names no machine',
-     imported.filter(r=>r.subtype==='hand'&&r.pump_dev==='').length, 1);
-  t('the whole line is kept in raw',
-     imported.some(r=>r.raw==='44mL (2h after feed, 7mL from hand expression)'), true);
-  t('a placed time is marked in the note',
-     imported.filter(r=>/time not recorded/.test(r.note)).length, 6);
-  t('the one with a stated time is not',
-     imported.filter(r=>!/time not recorded/.test(r.note)).length, 1);
-  t('the box is emptied', await page.inputValue('#pm-imp'), '');
-
-  console.log('--- each imported day is its own file in the repo ---');
-  for (const d of ['12','13','14','15','17'])
-    t('2026-10-'+d+' was pushed', !!repoFiles['data/events/2026-10-'+d+'/des.jsonl'], true);
-  t('the unread day was not invented', !!repoFiles['data/events/2026-10-16/des.jsonl'], false);
-  t('13 Oct holds both of its sessions', rowsIn('data/events/2026-10-13/des.jsonl').length, 2);
-  t('and they total 55 ml',
-     rowsIn('data/events/2026-10-13/des.jsonl').reduce((a,r)=>a+r.value,0), 55);
-
-  console.log('--- pasting the same page twice does not double the month ---');
-  await page.fill('#pm-imp', NOTES);
-  await page.click('#pm-imp-read'); await page.waitForTimeout(400);
-  const pv2 = (await page.textContent('#pm-preview')).replace(/\s+/g,' ');
-  t('every day already held is marked skipped', (await page.$$('#pm-preview .pvd.skip')).length >= 5, true);
-  t('and says why', /already has/.test(pv2), true);
-  t('there is nothing to save', await page.isVisible('#pm-imp-save'), false);
-  t('so the count is unchanged', await page.evaluate(()=>
-    JSON.parse(localStorage.getItem('babylog.entries.v2')).filter(r=>r.type==='pump'&&r.msg_id!=='nb-1').length), 9);
 
   console.log('--- stepping back through the days ---');
   await page.click('#pm-prev'); await page.waitForTimeout(300);

@@ -481,6 +481,9 @@ previously unanswerable from the phone, which is why it took a round trip to fin
 
 ## 7e. The Book tab
 
+> **Superseded 26 Dec 2026.** The form is now folded under the log on the Summary, and the
+> tab is his: milestones and growth. See 9d.
+
 A paper book is the source of truth; the app is a copy that needs reconciling against it.
 That is a different activity from logging, and it gets its own tab rather than more
 buttons on the Log screen.
@@ -600,6 +603,9 @@ reading of ml per minute off the page. It is drawn with divs: a percentage width
 axis to be read, and there is no build step to put a chart library into.
 
 ### Reading up a page of handwritten notes
+
+> **Removed 26 Dec 2026**, once the notebook had been caught up. Kept here because the rules
+> it followed about refusing to guess still apply.
 
 The notebook is the source of truth and it is written in prose, one day to a line. Keying a
 month of it into a form on a phone is an hour of tapping nobody will do, so the tab takes a
@@ -1004,7 +1010,7 @@ archive, still labelled, still correctable, and still counted — as nappy chang
 poops where they had poop. The same rule that kept `feed/bottle` readable after its button
 went. They also still arrive: the free-text parser is shared with the retired Telegram bot
 and produces exactly those three words, which is why the Nappies page's free-text hint
-still reads `pee · poo · both`. The hint says what the parser can do, not what the buttons
+still read `pee · poo · both` until that box moved to More. The hint says what the parser can do, not what the buttons
 offer, because a hint that promised `small poop` would be promising something that does
 not work.
 
@@ -1293,6 +1299,27 @@ syncs, undoes and survives like the rest, and needs no new field. No time is kno
 day, so it goes in at noon with `time not recorded`; an unknown day goes in now with a note,
 and reads "by" that date. A timed `sit` or `headup` ticks nothing: twenty seconds with a hand
 behind him is not the booklet's "sits alone", and the row does not say which it was.
+
+## 9d. The clean-up of 26 Dec 2026
+
+The record itself was used to decide: what had a button and no entries behind it.
+
+- **Gone as buttons, kept as rows:** the six washing buttons, Unsettled, Expressed on the Feed
+  page, and *how* she pumped (hand, power). `LABELS`, `CAT_OF` and `RETIRED_UNIT` still cover
+  them all, so old rows read, count and can be corrected.
+- **The notes reader is gone.** The free-text box is on More only. It is the same parser.
+- **The Book became Baby.** The form was used about once a fortnight and milestones were three
+  taps away, so they changed places.
+- **Two figures were wrong.** Nappies per day divided by every day since birth, though only
+  poops were logged for the first two months. The sleep line set hours logged against days on
+  record. Both now use only days on which everything was logged, and say how many. `nappy/none`
+  is what marks the change for nappies.
+- **A nap in progress is not a missed entry.** `sleepIntervals()` returns it as `ongoing` for
+  up to 14 hours. It used to be reported as unpaired, so the Summary claimed a gap every time
+  he was asleep.
+- **Time since the last pump is worked out, never stored.** It used to be typed on every
+  session. Stored words would go stale when an earlier entry was corrected.
+- **The Formula and EBM pickers step by 5**, because 125 ml could not be reached by 10s.
 
 ## 10. If you are changing it
 

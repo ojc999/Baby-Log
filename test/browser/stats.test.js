@@ -88,7 +88,7 @@ const card=(page,label)=>page.evaluate(l=>{
   t('still five tabs', (await page.$$('.tabs .tab')).length, 5);
   t('no tab of its own', await page.evaluate(()=>
     [...document.querySelectorAll('.tabs .tab')].map(e=>e.textContent.trim()).join(',')),
-    'Log,Summary,Pump,Book,Setup');
+    'Log,Summary,Pump,Baby,Setup');
   t('the app still opens on the Log tab', await page.getAttribute('#tab-log','aria-selected'), 'true');
   t('and the story is not on it', await page.isVisible('#pane-stats'), false);
   t('nor is the way in', await page.isVisible('#go-stats'), false);
@@ -127,7 +127,7 @@ const card=(page,label)=>page.evaluate(l=>{
   t('with the poops among them, counting the retired "both" as one',
      (await card(page,'Nappies'))[1], '3 with poop');
   t('milk drunk, his 75 ml included', (await card(page,'Milk drunk'))[1], '595 ml in 5 feeds');
-  t('sleep, singular when there is one', (await card(page,'Asleep'))[1], '1 complete sleep');
+  t('sleep, singular when there is one', (await card(page,'Asleep'))[1], '1 complete sleep since 5 Nov');
   const odd = (await page.textContent('#stats-odd')).replace(/\s+/g,' ');
   t('the longest sleep is named with its day', /Longest unbroken sleep: 1h 30m/.test(odd), true);
   t('the biggest feed too, which is one of hers', /Biggest single feed: 160 ml/.test(odd), true);

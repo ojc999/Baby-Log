@@ -1,6 +1,6 @@
 // Editing a record after the fact, and adding one for a day gone by. Three things that
 // were not possible: moving an entry to another day, giving an entry a number it was
-// logged without, and recording a full pump session from the Book tab.
+// logged without, and recording a full pump session for an earlier day.
 const { chromium } = require('playwright');
 const http=require('http'),fs=require('fs'),path=require('path'),url=require('url');
 const ROOT=path.resolve(__dirname,'..','..');
@@ -165,11 +165,10 @@ const rowsIn=p=>{const f=repoFiles[p];return f?Buffer.from(f.content,'base64').t
   await page.click('#fix-cancel'); await page.waitForTimeout(200);
 
   console.log('--- a full pump session can be added for a day gone by ---');
-  await page.click('#tab-book'); await page.waitForTimeout(800);
+  await page.click('#tab-sum'); await page.waitForTimeout(300); await page.click('#older > summary'); await page.waitForTimeout(500);
   const kinds = await page.evaluate(()=>[...document.querySelectorAll('#bk-kind option')].map(o=>o.value));
-  t('hand expression can be chosen', kinds.includes('pump/hand'), true);
-  t('so can a power pump', kinds.includes('pump/power'), true);
-  await page.selectOption('#bk-kind','pump/hand'); await page.waitForTimeout(250);
+  t('a pump session can be chosen, with no question of how', kinds.filter(k=>/^pump/.test(k)).join(), 'pump/');
+  await page.selectOption('#bk-kind','pump/'); await page.waitForTimeout(250);
   t('the left/right boxes appear for it', await page.isVisible('#bk-lr-row'), true);
   t('and no box asking how long she pumped for',
      await page.isVisible('#bk-min-row').catch(()=>false), false);
@@ -187,7 +186,7 @@ const rowsIn=p=>{const f=repoFiles[p];return f?Buffer.from(f.content,'base64').t
   await page.click('#bk-add'); await page.waitForTimeout(1500);
   const pumped = rowsIn('data/events/2026-10-28/simon.jsonl');
   t('the day four days ago was pushed', pumped.length, 1);
-  t('as a hand expression', pumped[0].type+'/'+pumped[0].subtype, 'pump/hand');
+  t('as a pump session', pumped[0].type+'/'+pumped[0].subtype, 'pump/');
   t('with its total', pumped[0].value, 55);
   t('and its split', pumped[0].ml_l+'/'+pumped[0].ml_r, '25/30');
   t('no pump duration is invented', pumped[0].dur_min, null);
