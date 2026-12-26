@@ -44,8 +44,10 @@ const t=(n,got,want)=>{const ok=String(got)===String(want);if(!ok)fail++;
       body:JSON.stringify({sha:repoFiles[p].sha,content:repoFiles[p].content,path:p})});
     return route.fulfill({status:404,contentType:'application/json',body:JSON.stringify({message:'Not Found'})});
   });
+  /* A birth date is set because a phone without one reads the repo's first days for it,
+     and this file counts requests. That lookup is tested in miles.test.js. */
   await ctx.addInitScript(()=>localStorage.setItem('babylog.cfg.v2',JSON.stringify(
-    {who:'Simon',device:'simon',repo:'me/d',branch:'main',token:'t'})));
+    {dob:'2026-01-01',who:'Simon',device:'simon',repo:'me/d',branch:'main',token:'t'})));
   const page=await ctx.newPage();
   await page.clock.install({time:NOW});
   await page.goto('http://localhost:8920/',{waitUntil:'domcontentloaded'});

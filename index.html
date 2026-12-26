@@ -123,6 +123,11 @@ button,.tab,.chip,.tile{-webkit-touch-callout:none;-webkit-user-select:none;user
 .state-lbl.awake{color:var(--amber)}
 .state-dur{font-family:var(--mono);font-size:24px;font-weight:600;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
 .state-since{margin-left:auto;font-size:12px;color:var(--ink-faint);text-align:right}
+/* His age, on every screen. The margins let the tap area be 44px without a taller header. */
+.age{flex:none;align-self:center;min-height:44px;min-width:52px;margin:-8px -8px -8px 0;padding:0 8px;border:0;
+  border-left:1px solid var(--line);background:none;color:var(--ink);font:inherit;text-align:right;cursor:pointer}
+.age b{display:block;font-family:var(--mono);font-size:14px;font-weight:600;white-space:nowrap}
+.age small{display:block;font-size:11px;color:var(--ink-dim);white-space:nowrap}
 
 /* ───── last-X cards ───── */
 .lastgrid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
@@ -494,6 +499,18 @@ input[type="number"]::-webkit-inner-spin-button{-webkit-appearance:none;margin:0
 .gchart .his{fill:none;stroke:var(--teal);stroke-width:2.5}
 .gchart .dot{fill:var(--teal);stroke:var(--surface);stroke-width:1.5}
 
+/* ───── milestones ───── */
+.ms{border-bottom:1px solid var(--line);padding:9px 0}
+.ms-top{display:flex;gap:10px;align-items:center}
+.ms-b{flex:1;min-width:0;font-size:14px}
+.ms-b strong{display:block;font-weight:600}
+.ms-b em{display:block;font-style:normal;font-size:12px;color:var(--ink-dim);margin-top:1px}
+.ms .chip{flex:none;min-height:44px}
+.ms-when{display:flex;flex-wrap:wrap;gap:7px;align-items:center;margin-top:8px}
+.ms-when p{flex-basis:100%;margin:0;font-size:12px;color:var(--ink-dim)}
+#ms-later summary{min-height:44px;display:flex;align-items:center;font-size:14px;color:var(--ink);cursor:pointer}
+#ms-src a{color:var(--teal)}
+
 /* ───── pump tab: reading up a page of handwritten notes ───── */
 /* 16px, not smaller: iOS Safari zooms the whole page when you focus a box under 16px,
    and this is the one box on the app you type a lot into. */
@@ -526,6 +543,7 @@ input[type="number"]::-webkit-inner-spin-button{-webkit-appearance:none;margin:0
       <span class="state-lbl" id="state-lbl">&mdash;</span>
       <span class="state-dur" id="state-dur">&mdash;</span>
       <span class="state-since" id="state-since"></span>
+      <button class="age" id="age" aria-label="His age. Opens milestones."></button>
     </div>
   </header>
 
@@ -612,6 +630,9 @@ input[type="number"]::-webkit-inner-spin-button{-webkit-appearance:none;margin:0
     <div class="sect"><h2>Last seven days</h2><hr></div>
     <div class="wrap"><table class="week" id="sum-week"></table></div>
     <p class="info" id="sum-weeknote"></p>
+
+    <div class="sect"><h2>Milestones</h2><hr></div>
+    <div id="sum-miles"></div>
 
     <div class="sect"><h2>Growth</h2><hr></div>
     <div id="sum-growth"></div>
@@ -868,6 +889,25 @@ input[type="number"]::-webkit-inner-spin-button{-webkit-appearance:none;margin:0
     <input class="timein" id="growth-dob" type="date">
     <p class="info" id="growth-dobnote"></p>
     <p class="info" id="growth-note"></p>
+  </div>
+
+  <!-- ═══════════ MILESTONES ═══════════ reached from his age in the header, Summary, and More -->
+  <div class="pane" id="pane-miles" hidden>
+    <div class="back">
+      <button id="miles-back">&larr; Back</button>
+      <h1>Milestones</h1>
+    </div>
+    <p class="info" id="ms-now"></p>
+    <div class="sheet-row" id="ms-tabs" style="margin:9px 0"></div>
+    <div id="ms-lists"></div>
+    <details id="ms-later"><summary id="ms-later-n"></summary><div id="ms-later-rows"></div></details>
+    <p class="info" id="ms-note"></p>
+    <p class="info" id="ms-src"></p>
+
+    <div class="sect"><h2>Date of birth</h2><hr></div>
+    <label class="sr" for="ms-dob">Date of birth</label>
+    <input class="timein" id="ms-dob" type="date">
+    <p class="info" id="ms-dobnote"></p>
   </div>
 
   <!-- ═══════════ BOOK ═══════════
@@ -1222,7 +1262,8 @@ var CATS = {
       /* Where tummy time went. It is still done and no longer logged, because a count of
          sessions says nothing; how long he can hold a position is the thing that changes.
          Seconds, because that is what a first attempt lasts. */
-      { head: 'Milestones', cols: 3, items: [
+      { head: 'Milestones', cols: 2, items: [
+        { miles: true, label: 'The checklist', sub: 'seen, and coming up' },
         { sheet: 'headup', tone: 'playb' },
         { sheet: 'sit',    tone: 'playb' },
         { prefill: 'milestone ', label: 'Any other', sub: 'then type it' }
@@ -1431,6 +1472,95 @@ var LABELS = {
   'milestone/headup': 'Held head up', 'milestone/sit': 'Sat up', 'note/': 'Note',
   'bath/': 'Bath'
 };
+
+/* The milestones in the Child Health Booklet, Dec 2025 edition, developmental checklists for
+   4 weeks to 36 months (pages 7, 11-12, 16-17, 21-22, 26-27 and 31-33), read off the pages.
+   Key, the age in months by which 9 in 10 children in Singapore do it, name, what it looks
+   like. One the booklet prints at several checks is here once.
+
+   The age is the late end, not the usual one: most children do it sooner. The booklet does
+   not print when a skill first tends to appear, so the screen does not say.
+
+   A key is the `subtype` of a real row once ticked. Never rename or reuse one. */
+var MILES = [
+  ['face',       1,    'Looks at your face',        'On his back, he looks at you and watches you'],
+  ['smile',      1,    'Smiles back',               'When you talk and smile, without tickling or touching'],
+  ['bell',       1,    'Responds to a sound',       'One he cannot see, such as a bell: his eyes, breathing or activity change'],
+  ['equal',      1,    'Moves both sides equally',  'On his back, arms and legs'],
+  ['lifts',      1,    'Lifts his head',            'On his tummy, for a moment'],
+  ['midline',    1.5,  'Follows to the middle',     'On his back, his eyes follow an object from one side to straight ahead'],
+  ['vocal',      1.5,  'Makes sounds',              'Other than crying: “uh”, “oo”, “eh”, “ah”'],
+  ['pastmid',    2.5,  'Follows past the middle',   'From one side, past straight ahead, towards the other'],
+  ['head45',     3,    'Head up 45 degrees',        'On his tummy, his face about 45 degrees off the surface'],
+  ['hands',      3.5,  'Hands together',            'Touches his own hands together in front of him'],
+  ['rattle',     4,    'Grasps a rattle',           'For a few seconds, when it touches the back or tips of his fingers'],
+  ['follow180',  4.5,  'Follows all the way across', 'Eyes and head, from one side right over to the other'],
+  ['laugh',      4.5,  'Laughs out loud',           'Without being tickled'],
+  ['head90',     5,    'Head and chest up',         'On his tummy, looking straight ahead'],
+  ['headsteady', 5,    'Head steady when sitting',  'Held in a sitting position, upright with no bobbing'],
+  ['rolls',      5,    'Rolls over',                'Tummy to back, or back to tummy'],
+  ['toyexcite',  5.5,  'Excited by a toy',          'Kicks his legs or moves his arms on seeing it'],
+  ['raisin',     5.5,  'Notices something tiny',    'Looks at an object the size of a raisin on the table'],
+  ['reach',      6,    'Reaches for things',        'Or picks up a toy within reach'],
+  ['legs',       6,    'Takes weight on his legs',  'A few seconds, held loosely under the arms'],
+  ['toywork',    6.5,  'Works for a toy',           'Stretches his arms or body for one out of reach'],
+  ['fallen',     7,    'Looks for a dropped object', 'When it falls out of sight while he is attending to it'],
+  ['chest',      7,    'Pushes up on his arms',     'On his tummy, arms straight, chest well off the surface'],
+  ['pass',       7.5,  'Passes hand to hand',       'Something small, from one hand to the other'],
+  ['turnsound',  7.5,  'Turns to a sound',          'Towards a rattle out of sight, about 20 cm behind either ear'],
+  ['sits',       7.5,  'Sits alone',                'More than 5 seconds, not propped; hands on his legs or the floor are fine'],
+  ['standhold',  9,    'Stands holding on',         'To a chair or table, more than 5 seconds'],
+  ['stranger',   10,   'Wary of strangers',         'Shy, or unsure of them'],
+  ['thumb',      10,   'Finger and thumb grasp',    'Picks up a raisin with any part of the thumb and one finger'],
+  ['syllable',   10,   'Says single syllables',     '“Ba”, “da”, “ga”, “ma”'],
+  ['copysound',  10,   'Copies sounds',             'A cough, a tongue click, or speech'],
+  ['pullstand',  10,   'Pulls to stand',            'By himself, without help'],
+  ['wave',       10.5, 'Waves bye-bye',             'In answer to yours, without his arm being moved'],
+  ['bang',       10.5, 'Bangs two blocks',          'One in each hand, hit together'],
+  ['clap',       11,   'Claps when asked',          'Without his hands being touched'],
+  ['gesture',    13.5, 'Shows what he wants',       'Without crying: pointing, pulling, or arms up to be carried'],
+  ['pincer',     13.5, 'Pincer grasp',              'A raisin, with only the tips of thumb and index finger'],
+  ['papamama',   14.5, 'Says Papa and Mama',        'And means the right person'],
+  ['standalone', 14.5, 'Stands alone',              'Ten seconds or more, holding nothing'],
+  ['stoop',      15.5, 'Stoops and gets back up',   'Picks up a toy without sitting or touching the floor with his hands'],
+  ['copywork',   16,   'Copies housework',          'Does what he sees you doing'],
+  ['scribble',   16,   'Scribbles',                 'Marks paper on purpose when given a pencil'],
+  ['walks',      16,   'Walks well',                'Good balance, rarely falls'],
+  ['tower2',     17,   'Stacks 2 blocks',           'Small ones, about an inch'],
+  ['cup',        18.5, 'Drinks from a cup',         'An ordinary cup with no spout, spilling little'],
+  ['body2',      19,   'Points to 2 body parts',    'When asked, without help'],
+  ['words3',     21,   'Says 3 other words',        'Besides Papa and Mama, meaning the same thing each time'],
+  ['stepsup',    21.5, 'Walks up steps',            'Holding a wall or rail, but not a person'],
+  ['spoon',      22,   'Uses a spoon',              'Most of it reaches his mouth'],
+  ['tower4',     23,   'Stacks 4 blocks',           'Without them falling'],
+  ['undress',    24,   'Takes off clothing',        'His own shirt, shoes or trousers, completely'],
+  ['pretend',    24.5, 'Pretend play',              'Such as combing a doll’s hair'],
+  ['stepsdown',  24.5, 'Walks down steps',          'Holding a wall or rail, but not a person'],
+  ['point2',     25.5, 'Points to 2 pictures',      'Of five, when each is named'],
+  ['kick',       26,   'Kicks a ball',              'Forwards, holding on to nothing'],
+  ['combine',    27,   'Puts 2 words together',     '“Play ball”, “want drink”'],
+  ['point4',     28.5, 'Points to 4 pictures',      'Of five, when each is named'],
+  ['tower6',     29,   'Stacks 6 blocks',           'Without them falling'],
+  ['name2',      30,   'Names 2 pictures',          'Of five'],
+  ['jump',       32.5, 'Jumps',                     'Both feet off the floor together'],
+  ['dress',      34,   'Puts on clothing',          'Underpants, socks or shoes'],
+  ['tower8',     35.5, 'Stacks 8 blocks',           'Without them falling'],
+  ['name4',      37,   'Names 4 pictures',          'Of five'],
+  ['balance',    37,   'Balances on each foot',     'At least 1 second, with no support'],
+  ['vline',      38.5, 'Copies a straight line',    'Roughly upright, more than 5 cm, not traced'],
+  ['knows',      40,   'Knows his age, sex, name',  'Two of the three'],
+  ['trike',      41.5, 'Pedals a tricycle',         ''],
+  ['friend',     45.5, 'Uses a friend’s name',      'When speaking to or about them'],
+  ['longer',     46.5, 'Picks the longer line',     'Of two, 4 cm and 5 cm']
+];
+MILES.forEach(function (m) { LABELS['milestone/' + m[0]] = m[2]; });
+
+/* The booklet's developmental checks: the months each window runs, and what it calls them. */
+var CHECKS = [
+  [1, 1,  '4 to 8 weeks'], [3, 5, '3 to 5 months'],
+  [6, 12, '6 to 12 months (one check at 6, another at 12)'],
+  [15, 22, '15 to 22 months'], [24, 36, '24 to 36 months'], [48, 72, '4 to 6 years']
+];
 
 /* which category a type belongs to, for the "recent" lists */
 var CAT_OF = {
@@ -2341,6 +2471,40 @@ function renderState() {
   $('state-since').textContent = last ? 'since ' + hhmm(last.ms) : 'tap Sleep to start';
 }
 
+/* Whole days from birth to a day, both as YYYY-MM-DD. Noon to noon, so nothing rounds. */
+function ageDays(born, day) {
+  return Math.round((msFromIso(day + 'T12:00:00+08:00') - msFromIso(born + 'T12:00:00+08:00')) / 86400000);
+}
+function ageWeeks(days) { return Math.floor(days / 7) + ' wk' + (days % 7 ? ' ' + days % 7 + ' d' : ''); }
+
+/* Calendar months, the way a birthday is counted: the 6th to the 6th. */
+function ageMonths(born, day) {
+  var a = born.split('-').map(Number), b = day.split('-').map(Number);
+  return (b[0] - a[0]) * 12 + b[1] - a[1] - (b[2] < a[2] ? 1 : 0);
+}
+
+function renderAge() {
+  var born = birthDay(), today = daySG(Date.now());
+  var d = born ? ageDays(born.day, today) : -1;
+  $('age').innerHTML = d < 0 ? '<b>Age</b><small>set it</small>'
+    : '<b>' + ageWeeks(d) + '</b><small>' + plural(ageMonths(born.day, today), 'month') + '</small>';
+}
+
+/* The age needs his birth weight, which is in the repo's first days and not in the recent
+   ones a phone pulls. So when it is not held, read the first two day folders, once. Its own
+   listing, not `repoDays`, which other screens take as fresh from when they asked. */
+var birthTried = false;
+function findBirth() {
+  if (birthTried || !configured() || birthDay()) return;
+  birthTried = true;
+  gh('GET', '/contents/data/events?ref=' + encodeURIComponent(cfg.branch || 'main')).then(function (r) {
+    if (!r.ok || !Array.isArray(r.json)) { birthTried = false; return; }
+    var first = r.json.map(function (f) { return f.name; })
+      .filter(function (n) { return /^\d{4}-\d{2}-\d{2}$/.test(n); }).sort().slice(0, 2);
+    return Promise.all(first.map(backfillDay)).then(function () { saveEntries(); render(); });
+  }).catch(function () { birthTried = false; });      /* offline: the next focus tries again */
+}
+
 function renderTiles() {
   var today = daySG(Date.now());
   var rows = live().filter(function (r) { return daySG(r.ms) === today; });
@@ -2405,6 +2569,8 @@ function renderCat() {
            the picker and still goes into `raw`, which must stay the words actually used. */
         html += '<button class="btn ' + (it.tone || c.tone || '') + '" data-sheet="' + it.sheet + '">' +
                 (it.label || sc.title) + '<small>' + (sc.unit === 'C' ? '°C' : sc.unit) + '</small></button>';
+      } else if (it.miles) {
+        html += '<button class="btn quiet" data-miles="1">' + it.label + '<small>' + it.sub + '</small></button>';
       } else if (it.prefill) {
         html += '<button class="btn quiet" data-prefill="' + esc(it.prefill) + '">' +
                 it.label + '<small>' + (it.sub || '') + '</small></button>';
@@ -2570,6 +2736,11 @@ function renderSummary() {
                        'Weight and height percentiles &rarr;</button>' : '')
     : '<p class="info">No measurements yet. Log one under <b>More</b>.</p>';
 
+  var ms = milesNow();
+  $('sum-miles').innerHTML = '<p class="info">' + plural(ms.seen.length, 'milestone') + ' on record.' +
+    (ms.next.length ? ' Coming up: ' + ms.next.slice(0, 3).map(function (m) { return m[2].toLowerCase(); }).join(', ') + '.' : '') +
+    '</p><button class="btn quiet" id="go-miles" style="width:100%">Milestones &rarr;</button>';
+
   renderTimeline();
 }
 
@@ -2592,6 +2763,7 @@ function renderSummary() {
 
 var statsOpen = false;
 var growthOpen = false;     /* the growth charts, which live behind Summary the same way */
+var milesOpen = false;      /* and the milestones */
 var statsBusy = false;
 var statsDone = 0, statsTotal = 0;
 
@@ -3003,13 +3175,8 @@ function renderGrowth() {
     return '<button class="chip" data-gkind="' + k + '" aria-pressed="' + (k === growthKind) + '">' +
            GROWTHS[k].name + '</button>';
   }).join('');
-  $('growth-dob').value = born ? born.day : '';
-  $('growth-dob').max = daySG(Date.now());
-  $('growth-dobnote').textContent = !born
-    ? 'The chart needs this to turn each measurement into an age. It is kept on this phone only.'
-    : born.from === 'row'
-      ? 'Taken from the weight noted “at birth”. Change it here if it is wrong.'
-      : 'Typed on this phone, and kept on this phone only.';
+  paintDob('growth-dob', 'growth-dobnote', born,
+           'The chart needs this to turn each measurement into an age. It is kept on this phone only.');
   if (!born) {
     ['growth-now', 'growth-span', 'growth-chart', 'growth-src', 'growth-rows', 'growth-note']
       .forEach(function (i) { $(i).innerHTML = ''; });
@@ -3036,15 +3203,165 @@ function renderGrowth() {
       return '<tr><td>' + dayShort(daySG(p.ms)) + '</td><td>' + ageWords(p.days) + '</td><td>' +
              p.v + '</td><td>' + (bandOf(ref, p.m, p.v) || '—') + '</td></tr>';
     }).join('');
+  $('growth-note').innerHTML = unreadNote(kind.many, 'a ' + kind.one);
+}
+
+/* ═══════════════════════ milestones ═══════════════════════ */
+
+var MS_UNSURE = 'first seen before this, date not recorded';
+var MS_AHEAD = 3;           /* months ahead that count as coming up */
+var msOpen = '';            /* the milestone whose date is being asked for */
+var msView = 'next';        /* which of the three lists is showing */
+var milesFrom = 'sum';      /* the tab to go back to */
+
+/* Everything the screen and the Summary line need. `seen` is one row per ticked milestone,
+   the earliest if both phones ticked it, plus every milestone written in words. The two
+   timed kinds are records of how long, not ticks, so they are kept apart. */
+function milesNow() {
+  var born = birthDay(), age = born ? ageDays(born.day, daySG(Date.now())) * 86400000 / MONTH_MS : null;
+  var first = {}, seen = [], best = {};
+  live().forEach(function (r) {
+    if (r.type !== 'milestone') return;
+    if (r.subtype === 'headup' || r.subtype === 'sit') {
+      if (r.value && (!best[r.subtype] || r.value > best[r.subtype].value)) best[r.subtype] = r;
+      return;
+    }
+    if (r.subtype) { if (first[r.subtype]) return; first[r.subtype] = r; }
+    seen.push(r);
+  });
+  var left = MILES.filter(function (m) { return !first[m[0]]; });
+  var ahead = age === null ? left : left.filter(function (m) { return m[1] >= age; });
+  var next = ahead.filter(function (m) { return age !== null && m[1] <= age + MS_AHEAD; });
+  return { born: born, age: age, seen: seen, best: best,
+           past: age === null ? [] : left.filter(function (m) { return m[1] < age; }),
+           next: next, later: ahead.filter(function (m) { return next.indexOf(m) < 0; }) };
+}
+
+function monthsWord(m) { return m + (m === 1 ? ' month' : ' months'); }
+
+function msRow(m) {
+  var open = msOpen === m[0];
+  return '<div class="ms"><div class="ms-top"><span class="ms-b"><strong>' + m[2] + '</strong>' +
+    (m[3] ? '<em>' + m[3] + '</em>' : '') + '<em>9 in 10 by ' + monthsWord(m[1]) + '</em></span>' +
+    '<button class="chip" data-ms="' + m[0] + '" aria-expanded="' + open + '">' + (open ? 'Cancel' : 'Seen') + '</button></div>' +
+    (open ? '<div class="ms-when"><p>When did you first see it?</p>' +
+      '<button class="chip" data-mswhen="today">Today</button>' +
+      '<button class="chip" data-mswhen="unsure">Not sure when</button>' +
+      '<label class="sr" for="ms-date">Date first seen</label>' +
+      '<input class="timein" id="ms-date" type="date" max="' + daySG(Date.now()) + '">' +
+      '<button class="chip" data-mswhen="date">Save date</button></div>' : '') + '</div>';
+}
+
+function seenRow(r, born) {
+  var day = daySG(r.ms), d = born ? ageDays(born.day, day) : -1;
+  return '<div class="ms"><div class="ms-top"><span class="ms-b"><strong>' +
+    esc(r.subtype ? label(r) : (r.note || r.raw || 'Milestone')) + '</strong><em>' +
+    (r.note === MS_UNSURE ? 'by ' : '') + esc(dayLabel(day)) + (d >= 0 ? ', at ' + ageWeeks(d) : '') + '</em></span>' +
+    '<button class="row-x" data-del="' + esc(r.msg_id) + '" aria-label="Undo this milestone">&times;</button></div></div>';
+}
+
+function renderMiles() {
+  var s = milesNow(), today = daySG(Date.now()), html = '';
+  $('ms-now').innerHTML = s.age === null
+    ? (statsBusy ? 'Reading the repo…' : 'Fill in his date of birth below, and this will sort itself by his age.')
+    : 'He is <b>' + ageWeeks(ageDays(s.born.day, today)) + '</b>, or ' + Math.floor(s.age * 10) / 10 + ' months.';
+
+  var chk = s.age === null ? null : CHECKS.filter(function (c) { return ageMonths(s.born.day, today) <= c[1]; })[0];
+  if (chk) {
+    $('ms-now').innerHTML += ' Developmental check in the booklet: <b>' + chk[2] + '</b>' +
+      (ageMonths(s.born.day, today) >= chk[0] ? ', open now.' : ', from ' + esc(dayLabel(addMonths(s.born.day, chk[0]))) + '.');
+  }
+
+  /* One list at a time: with all three down the page, what he has done sat below thirty
+     rows of what he has not. The count is on each, so an unticked one is still seen. */
+  var view = msView === 'past' && !s.past.length ? 'next' : msView;
+  $('ms-tabs').innerHTML = [['next', 'Coming up', s.next.length], ['seen', 'Achieved', s.seen.length], ['past', 'Not ticked', s.past.length]]
+    .filter(function (v) { return v[0] !== 'past' || v[2]; })
+    .map(function (v) {
+      return '<button class="chip" data-msview="' + v[0] + '" aria-pressed="' + (v[0] === view) + '">' + v[1] + ' ' + v[2] + '</button>';
+    }).join('');
+
+  if (view === 'past') {
+    html = '<p class="info">9 in 10 children do these by his age. Tick the ones you have seen. If there is one he ' +
+      'does not do, ask his doctor about it.</p>' + s.past.map(msRow).join('');
+  } else if (view === 'next') {
+    html = s.next.map(msRow).join('');
+  } else {
+    var timed = ['headup', 'sit'].filter(function (k) { return s.best[k]; }).map(function (k) {
+      var r = s.best[k];
+      return LABELS['milestone/' + k].toLowerCase() + ' <b>' + r.value + ' sec</b> (' + esc(dayShort(daySG(r.ms))) + ')';
+    });
+    if (timed.length) html += '<p class="info">Longest timed: ' + timed.join(', ') + '.</p>';
+    html += s.seen.length ? s.seen.slice().reverse().map(function (r) { return seenRow(r, s.born); }).join('')
+                          : '<p class="empty">Nothing ticked yet.</p>';
+  }
+  $('ms-lists').innerHTML = html;
+
+  $('ms-later').hidden = view !== 'next' || !s.later.length;
+  $('ms-later-n').textContent = (s.age === null ? 'All of them' : 'Further ahead') + ' (' + s.later.length + ')';
+  $('ms-later-rows').innerHTML = s.later.map(msRow).join('');
+
+  $('ms-note').innerHTML = unreadNote('milestones', 'a milestone');
+  $('ms-src').innerHTML = 'Milestones and ages are from the checklists in the ' +
+    '<a href="https://www.healthhub.sg/programmes/parent-hub/child-health-booklet" target="_blank" rel="noopener">' +
+    'Child Health Booklet</a> (Dec 2025). Each age is when 9 in 10 children in Singapore can do it, so it is the ' +
+    'late end and most do it sooner. At any age, see his doctor if he loses a skill he had, or keeps favouring one side.';
+  paintDob('ms-dob', 'ms-dobnote', s.born, 'The age and this list need it. It is kept on this phone only.');
+}
+
+function addMonths(day, n) {
+  var p = day.split('-').map(Number), m = p[1] - 1 + n, y = p[0] + Math.floor(m / 12);
+  m = m % 12;
+  var last = new Date(Date.UTC(y, m + 1, 0)).getUTCDate();        /* 31 Aug + 6 is 28 Feb */
+  return y + '-' + ('0' + (m + 1)).slice(-2) + '-' + ('0' + Math.min(p[2], last)).slice(-2);
+}
+
+/* The date of birth box, on both screens that need one. */
+function paintDob(box, note, born, why) {
+  $(box).value = born ? born.day : '';
+  $(box).max = daySG(Date.now());
+  $(note).textContent = !born ? why
+    : born.from === 'row'
+      ? 'Taken from the weight noted “at birth”. Change it here if it is wrong.'
+      : 'Typed on this phone, and kept on this phone only.';
+}
+
+/* What a screen that reads the whole record has to own up to. */
+function unreadNote(many, one) {
   var held = {}, missing;
   live().forEach(function (r) { held[daySG(r.ms)] = true; });
   missing = (repoDays || []).filter(function (d) { return !held[d]; }).length;
-  $('growth-note').innerHTML = statsBusy
-    ? 'Reading the repo, so older ' + kind.many + ' may still appear.'
+  return statsBusy
+    ? 'Reading the repo, so older ' + many + ' may still appear.'
     : !(repoDays || []).length        /* never read, or the read failed */
-      ? 'It has not managed to check the repo, so ' + kind.many + ' logged elsewhere may be missing.'
+      ? 'It has not managed to check the repo, so ' + many + ' logged elsewhere may be missing.'
       : missing ? '<b>' + plural(missing, 'day') + ' in the repo could not be counted here</b>, ' +
-                  'so a ' + kind.one + ' may be missing.' : '';
+                  'so ' + one + ' may be missing.' : '';
+}
+
+/* A milestone is filed on the day it was first seen. On a past day there is no time to
+   give, so it is filed at noon and says so. When even the day is not known it is filed now
+   and says that, and the list reads "by" that date rather than "on" it. */
+function tickMilestone(key, when, day) {
+  var now = Date.now(), ms = now, note = '', born = birthDay();
+  if (when === 'unsure') note = MS_UNSURE;
+  if (when === 'date' && day !== daySG(now)) {
+    if (!day) { toast('Pick the date first.'); return; }
+    if (day > daySG(now)) { toast('That date has not happened yet.'); return; }
+    if (born && day < born.day) { toast('That is before he was born.'); return; }
+    ms = msFromIso(day + 'T12:00:00+08:00');
+    note = 'time not recorded';
+  }
+  msOpen = '';
+  afterWrite(add('milestone', key, '', '', note, 'milestone ' + LABELS['milestone/' + key].toLowerCase(), ms));
+}
+
+function openMiles() {
+  if (!milesOpen || curTab !== 'sum') milesFrom = curTab;
+  milesOpen = true; statsOpen = growthOpen = false; msOpen = ''; msView = 'next';
+  show('sum');
+  $('pane-miles').scrollTop = 0;
+  statsLoadAll(false);        /* one ticked on the other phone may be filed weeks back */
 }
 
 /* Pull every day the repo has, so the totals are the whole record rather than the last
@@ -3061,6 +3378,8 @@ function renderGrowth() {
 function paintStory() {
   if (!$('pane-stats').hidden) renderStats();
   if (!$('pane-growth').hidden) renderGrowth();
+  /* Not while a date is being picked: a repaint would shut the picker mid-choice. */
+  if (!$('pane-miles').hidden && !msOpen) renderMiles();
 }
 function statsLoadAll(force) {
   if (!configured() || statsBusy) return;
@@ -3909,7 +4228,7 @@ function startLogObserver() {
 }
 
 function render() {
-  renderState(); renderLast(); renderTiles(); renderHomeRecent();
+  renderState(); renderAge(); renderLast(); renderTiles(); renderHomeRecent();
   if (screen === 'cat') renderCat();
   if (!$('pane-sum').hidden) renderSummary();
   paintStory();
@@ -4398,10 +4717,11 @@ function show(tab) {
   // every pane set explicitly, so two can never be visible at once
   $('pane-home').hidden = !(tab === 'log' && screen === 'home');
   $('pane-cat').hidden  = !(tab === 'log' && screen === 'cat');
-  var under = statsOpen || growthOpen;      /* a screen open on top of the Summary */
+  var under = statsOpen || growthOpen || milesOpen;      /* a screen open on top of the Summary */
   $('pane-sum').hidden   = !(tab === 'sum' && !under);
   $('pane-growth').hidden = !(tab === 'sum' && growthOpen);
   $('pane-stats').hidden = !(tab === 'sum' && statsOpen);
+  $('pane-miles').hidden = !(tab === 'sum' && milesOpen);
   $('pane-pump').hidden = tab !== 'pump';
   $('pane-book').hidden = tab !== 'book';
   $('pane-set').hidden  = tab !== 'set';
@@ -4415,6 +4735,7 @@ function show(tab) {
   }
   if (tab === 'sum' && statsOpen) renderStats();
   if (tab === 'sum' && growthOpen) renderGrowth();
+  if (tab === 'sum' && milesOpen) renderMiles();
   if (tab === 'sum' && !under) renderSummary();
   if (tab === 'set') { renderFirstRun(); renderDiag(); checkBuild(false); }
   if (tab === 'sum' && !under) startLogObserver();
@@ -4471,10 +4792,13 @@ $('pane-home').addEventListener('click', function (e) {
 $('cat-back').addEventListener('click', goHome);
 ['log', 'sum', 'pump', 'book', 'set'].forEach(function (n) {
   $('tab-' + n).addEventListener('click', function () {
+    /* Milestones can be opened from any tab, so a tap on any tab puts it away. */
+    var hadMiles = milesOpen;
+    milesOpen = false;
     if (n === 'log' && screen === 'cat') { goHome(); return; }
     /* Tapping Summary while the story is open goes back to the summary, the same way
        tapping Log while a category is open goes back to the tiles. */
-    if (n === 'sum' && (statsOpen || growthOpen)) { statsOpen = growthOpen = false; show('sum'); return; }
+    if (n === 'sum' && (statsOpen || growthOpen || hadMiles)) { statsOpen = growthOpen = false; show('sum'); return; }
     show(n);
   });
 });
@@ -4508,10 +4832,23 @@ $('growth-span').addEventListener('click', function (e) {
   growthSpan = Number(b.dataset.gspan);
   renderGrowth();
 });
-$('growth-dob').addEventListener('change', function () {
-  cfg.dob = this.value || '';
-  saveCfg();
-  renderGrowth();
+['growth-dob', 'ms-dob'].forEach(function (id) {
+  $(id).addEventListener('change', function () {
+    cfg.dob = this.value || '';
+    saveCfg();
+    renderAge(); paintStory();
+  });
+});
+$('age').addEventListener('click', openMiles);
+$('sum-miles').addEventListener('click', function (e) { if (e.target.closest('#go-miles')) openMiles(); });
+$('miles-back').addEventListener('click', function () { milesOpen = false; show(milesFrom); });
+$('pane-miles').addEventListener('click', function (e) {
+  var x = e.target.closest('[data-del]'), m = e.target.closest('[data-ms]'), w = e.target.closest('[data-mswhen]');
+  var v = e.target.closest('[data-msview]');
+  if (v) { msView = v.dataset.msview; msOpen = ''; renderMiles(); }
+  if (x) { msOpen = ''; undo(x.dataset.del); }
+  if (m) { msOpen = msOpen === m.dataset.ms ? '' : m.dataset.ms; renderMiles(); }
+  if (w) tickMilestone(msOpen, w.dataset.mswhen, $('ms-date').value);
 });
 $('stats-back').addEventListener('click', function () { statsOpen = false; show('sum'); });
 $('stats-load').addEventListener('click', function () { statsLoadAll(true); });
@@ -4678,6 +5015,7 @@ $('cat-body').addEventListener('click', function (e) {
   }
   var s = e.target.closest('[data-sheet]');
   if (s) { openSheet(s.dataset.sheet); return; }
+  if (e.target.closest('[data-miles]')) { openMiles(); return; }
   var pf = e.target.closest('[data-prefill]');
   if (pf) {
     $('free').value = pf.dataset.prefill;
@@ -4944,6 +5282,7 @@ $('paste-use').addEventListener('click', function () {
   flush(true);
   startLive();
   backfill(BACKFILL_DAYS);
+  findBirth();
 });
 
 $('link-make').addEventListener('click', function () {
@@ -5045,14 +5384,15 @@ renderDiag();
 renderFirstRun();
 show('log');
 
-setInterval(function () { renderState(); renderLast(); }, 30000);
+setInterval(function () { renderState(); renderAge(); renderLast(); }, 30000);
 window.addEventListener('online', function () { lastErr = ''; flush(); startLive(); });
-window.addEventListener('focus', function () { flush(); startLive(); });
+window.addEventListener('focus', function () { flush(); startLive(); findBirth(); });
 document.addEventListener('visibilitychange', function () {
   if (document.hidden) { stopLive(); return; }
   flush(); startLive();
 });
 if (configured()) { flush(); if (!document.hidden) startLive(); }
+findBirth();
 checkBuild(true);
 
 if (linked) {

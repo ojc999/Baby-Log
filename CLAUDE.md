@@ -174,6 +174,10 @@ what it is, and lists decisions that look arbitrary and are not.
   population, and `test/logic.test.js` pins four of each. The screen says height because the booklet does; the entry stays
   `measure/length`. Never write his date of birth in
   this repo; `birthDay()` finds it on the phone.
+- **The milestone ages are the booklet's 9-in-10 ages, and a `MILES` key is a real row's
+  `subtype`.** Never rename, reuse or remove one, and never show an age as when he "should".
+  Do not mix in ages from another source: SGH's, CDC's and the booklet's mean different
+  things. A timed `sit` or `headup` never ticks a milestone.
 - **A new `cfg` key must be in the `cfg` default object.** `loadAll()` copies back only keys
   it finds there, so a setting missing from it saves, works, and is gone after a reload.
 - **Never add a build step, a framework, or a bundler.** One HTML file, plain

@@ -66,8 +66,10 @@ const card=(page,label)=>page.evaluate(l=>{
     const mk=(ts,type,subtype,value,unit,sender,note)=>({ms:Date.parse(ts),ts,sender:sender||'Des',
       type,subtype,value:value===undefined?null:value,unit:unit||'',note:note||'',raw:type,
       msg_id:ts+type+subtype,dur_min:null,ml_l:null,ml_r:null,pump_dev:'',own:true,device:'des'});
+    /* A birth date is set because a phone without one reads the repo's first days for it,
+       and this file counts requests. That lookup is tested in miles.test.js. */
     localStorage.setItem('babylog.cfg.v2',JSON.stringify(
-      {who:'Des',device:'des',repo:'me/d',branch:'main',token:'t'}));
+      {dob:'2026-01-01',who:'Des',device:'des',repo:'me/d',branch:'main',token:'t'}));
     localStorage.setItem('babylog.entries.v2',JSON.stringify([
       mk('2026-11-05T08:00:00+08:00','feed','bottle',100,'ml'),
       mk('2026-11-05T09:00:00+08:00','nappy','both'),

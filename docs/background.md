@@ -155,7 +155,7 @@ Unchanged from the bot, and checked by the test suite against the committed
 | `ts` | ISO 8601, `+08:00`. Derived from the `Asia/Singapore` zone, not the device's, so an entry made abroad still lands on the right day. Singapore has no daylight saving, so the offset is constant. |
 | `sender` | Who logged it. |
 | `type` | `sleep` · `feed` · `pump` · `nappy` · **`hygiene`** · `measure` · `vomit` · `cry` · `tummy` · `med` · `vax` · `milestone` · `note` · `deleted` |
-| `subtype` | `start`/`end` · `bottle`/`breast`/`formula`/`expressed` · `wet`/`dirty`/`both` · **`bath`/`wipe`/`nails`/`hair`/`cord`/`cream`** · `weight`/`length`/`head`/`temp` · `headup`/`sit` on a `milestone` · **`hand`/`power`** on a `pump` |
+| `subtype` | `start`/`end` · `bottle`/`breast`/`formula`/`expressed` · `wet`/`dirty`/`both` · **`bath`/`wipe`/`nails`/`hair`/`cord`/`cream`** · `weight`/`length`/`head`/`temp` · `headup`/`sit`, or a key from `MILES`, on a `milestone` · **`hand`/`power`** on a `pump` |
 | `value`, `unit` | Number and `ml`/`min`/`sec`/`kg`/`cm`/`C`. `null`, not `""`, when absent. |
 | `note` | Leftover text, or `left`/`right` for a breastfeed side. |
 | `raw` | What was entered — the button's own words, or the typed text. |
@@ -1273,6 +1273,26 @@ on. The booklet gives only a drawing, but the PDF draws each line as straight se
 corner at every month, so the figures are exact to the drawing. The 2014 and Dec 2025 editions
 were both measured and agree to a gram. The data is from 2000; that is the booklet's own
 choice, still in print, and the screen says so.
+
+## 9c. His age, and the milestones
+
+The age sits in the header because that is the one thing on every tab. A phone set up lately
+does not hold the birth weight it is counted from, so `findBirth()` reads the repo's first two
+day folders, once, and only when there is no date of birth.
+
+**Why the booklet's list and not the SGH one in the data repo.** That note
+(`research/2026-09-18-baby-milestones-reference.md`) says itself that the booklet wins, and
+that its author could not get hold of it. The two differ: head lifting is 2 to 4 months there
+and 1 month in the booklet. One list with one meaning of an age beats two mixed. The cost is
+that the booklet prints only the late end (9 in 10), never when a skill usually starts, and
+the screen says so. The one line that is from the SGH note is the any-age warning: losing a
+skill, or favouring one side.
+
+**A tick is an ordinary row**, `milestone/<key>`, filed on the day it was first seen. So it
+syncs, undoes and survives like the rest, and needs no new field. No time is known for a past
+day, so it goes in at noon with `time not recorded`; an unknown day goes in now with a note,
+and reads "by" that date. A timed `sit` or `headup` ticks nothing: twenty seconds with a hand
+behind him is not the booklet's "sits alone", and the row does not say which it was.
 
 ## 10. If you are changing it
 

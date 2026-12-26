@@ -38,7 +38,7 @@ just a static file, and an entry is in the repo within a second of the tap.
 | **Sleep** | Asleep now · Awake now |
 | **Feed** | Breast (minutes, and which side) · Formula · EBM, each with **Simeticone** · **Vomit** — then Mum's expressing, kept separate |
 | **Nappies** | No poop · Small poop · Big poop |
-| **More** | Bath · Top and tail · Nails cut · Hair wash · Cord care · Cream · **Held head up** and **Sat up** (seconds) · any other milestone · Weight · Length · Head · Temperature · Unsettled · Medicine · Vaccination · Note |
+| **More** | Bath · Top and tail · Nails cut · Hair wash · Cord care · Cream · **The checklist** of milestones · **Held head up** and **Sat up** (seconds) · any other milestone · Weight · Length · Head · Temperature · Unsettled · Medicine · Vaccination · Note |
 
 Mum's own expressing has a tab of its own — see **The Pump tab** below.
 
@@ -206,6 +206,28 @@ important part:
 
 Each day becomes one commit, so a long paste takes a minute to finish syncing. Watch the
 strip at the top of the screen; it says when everything is saved.
+
+## His age, and milestones
+
+**His age is at the top right of every screen**, in weeks and days with whole months below.
+Tap it to open **Milestones** (also under Summary, and under More). There are three lists:
+
+- **Coming up**: what the next three months hold, with everything later folded underneath.
+- **Achieved**: what you have ticked, with the date and his age then, plus any milestone you
+  wrote in your own words and his longest timed head-up and sit.
+- **Not ticked**: ones 9 in 10 children do by his age that nobody has ticked. It will be full
+  the first time; go through it once.
+
+To tick one, tap **Seen**, then **Today**, **Not sure when**, or a date and **Save date**.
+A wrong tick is undone with the × beside it in Achieved. Either phone can tick. One dated
+weeks back shows on the other phone the next time that app is started afresh and the
+Milestones screen opened, because the ten-second check only looks at recent days.
+
+The list and ages are from the checklists in the Child Health Booklet (Dec 2025). Each age is
+when 9 in 10 children in Singapore can do it, so it is the late end, not the usual age.
+
+The age needs his date of birth: see the next section. If the header says **set it**, tap it
+and fill in the date at the bottom.
 
 ## The growth charts
 

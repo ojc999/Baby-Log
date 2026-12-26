@@ -5,7 +5,7 @@ const m = html.match(/<script>([\s\S]*)<\/script>/);
 if (!m) { console.error('No <script> block found in index.html'); process.exit(1); }
 const src = m[1];
 // expose internals for testing
-eval(src + '\n;global.__api = {parseMessage, add, undo, entries:()=>entries, setEntries:v=>{entries=v}, dirty:()=>dirty, jsonlFor, mergeForeign, sleepIntervals, daySG, isoSG, hhmm, dur, describe, label, stamp, cfg, setAbs:v=>{absTime=v}, setOff:v=>{offsetMin=v}, CATS, SHEETS, CAT_OF, LABELS, numOrNull, pumpOf, pumpStats, parsePumpNotes, splitTop_, readSession_, dayFromDM_, statsOf, addsJoin, addsSplit, addsWords, takesAdds, ADDS, ADD_DAILY, ADD_SHORT, ADD_WORD, ADD_LABEL, dosesIn, isBath, lastOf, sleepOnDay, milkOf, sgMidnight, isPoo, pooSize, nappiesOf, pooWords, pooCell, unitFor, QUICK, quickLog, SG_BOYS_WEIGHT, SG_BOYS_HEIGHT, linesAt, bandOf, birthDay, growthPoints, ageWords};');
+eval(src + '\n;global.__api = {parseMessage, add, undo, entries:()=>entries, setEntries:v=>{entries=v}, dirty:()=>dirty, jsonlFor, mergeForeign, sleepIntervals, daySG, isoSG, hhmm, dur, describe, label, stamp, cfg, setAbs:v=>{absTime=v}, setOff:v=>{offsetMin=v}, CATS, SHEETS, CAT_OF, LABELS, numOrNull, pumpOf, pumpStats, parsePumpNotes, splitTop_, readSession_, dayFromDM_, statsOf, addsJoin, addsSplit, addsWords, takesAdds, ADDS, ADD_DAILY, ADD_SHORT, ADD_WORD, ADD_LABEL, dosesIn, isBath, lastOf, sleepOnDay, milkOf, sgMidnight, isPoo, pooSize, nappiesOf, pooWords, pooCell, unitFor, QUICK, quickLog, SG_BOYS_WEIGHT, SG_BOYS_HEIGHT, linesAt, bandOf, birthDay, growthPoints, ageWords, MILES, CHECKS, milesNow, tickMilestone, ageDays, ageWeeks, ageMonths, addMonths, MS_UNSURE};');
 const A = global.__api;
 let fail = 0;
 const t = (n, got, want) => { const ok = String(got) === String(want); if (!ok) fail++;
@@ -64,14 +64,63 @@ t('and one logged without its minutes can still be given them',
 
 console.log('\n--- timed milestones ---');
 const mg = A.CATS.more.groups.find(g => g.head === 'Milestones');
-t('head up, sitting, and anything else in words',
-  mg.items.map(i => i.sheet || i.prefill.trim()).join(','), 'headup,sit,milestone');
+t('the checklist, head up, sitting, and anything else in words',
+  mg.items.map(i => i.miles ? 'checklist' : i.sheet || i.prefill.trim()).join(','), 'checklist,headup,sit,milestone');
 t('held head up reads back with its seconds',
   A.describe({type:'milestone',subtype:'headup',value:30,unit:'sec',note:''}), 'Held head up 30 sec');
 t('so does sitting',
   A.describe({type:'milestone',subtype:'sit',value:10,unit:'sec',note:''}), 'Sat up 10 sec');
 t('a milestone in words is unchanged',
   A.describe({type:'milestone',subtype:'',value:null,unit:'',note:'first smile'}), 'Milestone');
+
+console.log('\n--- the milestone checklist ---');
+const M = A.MILES, mKeys = M.map(m => m[0]);
+t('every key once, and none taken by a timed kind', new Set(mKeys.concat(['headup', 'sit', ''])).size, M.length + 3);
+t('in age order', M.every((m, i) => !i || m[1] >= M[i - 1][1]), true);
+t('every one reads back by name', M.every(m => A.describe({type:'milestone',subtype:m[0],value:null,unit:'',note:''}) === m[2]), true);
+// Counted off the booklet's pages, each skill once: how many reach their 9-in-10 age in each span.
+const upTo = (a, b) => M.filter(m => m[1] > a && m[1] <= b).length;
+t('as many as the booklet has', [upTo(0,3), upTo(3,6), upTo(6,12), upTo(12,24), upTo(24,48)].join(), '9,11,15,16,18');
+t('ages as printed', ['smile','head45','rolls','sits','pincer','walks','combine','trike']
+  .map(k => M.find(m => m[0] === k)[1]).join(), '1,3,5,7.5,13.5,16,27,41.5');
+t('weeks and days', [A.ageWeeks(4), A.ageWeeks(77), A.ageWeeks(81)].join('|'), '0 wk 4 d|11 wk|11 wk 4 d');
+t('days across a leap February', A.ageDays('2028-02-28', '2028-03-01'), 2);
+t('a month turns on the birthday', [A.ageMonths('2026-01-10','2026-02-09'), A.ageMonths('2026-01-10','2026-02-10'),
+  A.ageMonths('2026-11-10','2027-02-10')].join(), '0,1,3');
+t('months added', [A.addMonths('2026-11-10', 3), A.addMonths('2026-08-31', 6)].join(), '2027-02-10,2027-02-28');
+
+A.setEntries([]);
+const back = n => A.daySG(Date.now() - n * 86400000);
+A.cfg.dob = back(80);                                   // 2.6 months
+let ms = A.milesNow();
+t('nothing ticked: the past ones are asked about', ms.past.map(m => m[1]).every(a => a < 2.7) && ms.past.length, 8);
+t('coming up is the next three months', ms.next.every(m => m[1] >= 2.6 && m[1] <= 5.7) && ms.next[0][0], 'head45');
+t('and nothing is lost between the lists', ms.past.length + ms.next.length + ms.later.length, M.length);
+A.tickMilestone('smile', 'date', back(40));
+A.tickMilestone('face', 'unsure');
+A.tickMilestone('vocal', 'today');
+const by = k => A.entries().find(r => r.subtype === k);
+t('a past day is filed on that day, at noon, and says no time was known',
+  A.daySG(by('smile').ms) === back(40) && A.hhmm(by('smile').ms) + ' ' + by('smile').note, '12:00 time not recorded');
+t('an unknown day says so', by('face').note, A.MS_UNSURE);
+t('today needs no note', by('vocal').note, '');
+t('a tick carries no number', by('vocal').value, 'null');
+ms = A.milesNow();
+t('ticked ones leave the list and are on record', ms.past.length + ' ' + ms.seen.length, '5 3');
+const n0 = A.entries().length;
+A.tickMilestone('rolls', 'date', back(-2)); A.tickMilestone('rolls', 'date', back(81)); A.tickMilestone('rolls', 'date', '');
+t('not the future, not before birth, not no date', A.entries().length, n0);
+A.add('milestone', 'smile', '', '', '', 'x', Date.now() - 50 * 86400000);
+t('both phones ticking one: once, at the earlier date', A.milesNow().seen.filter(r => r.subtype === 'smile').map(r => A.daySG(r.ms)).join(), back(50));
+A.undo(by('vocal').msg_id);
+t('undone, it is asked about again', A.milesNow().past.some(m => m[0] === 'vocal'), true);
+A.add('milestone', 'sit', 20, 'sec', '', 'x'); A.add('milestone', 'sit', 8, 'sec', '', 'x');
+ms = A.milesNow();
+t('timing him ticks nothing, and the longest is kept', ms.best.sit.value + ' ' + ms.seen.some(r => r.subtype === 'sit'), '20 false');
+A.cfg.dob = '';
+ms = A.milesNow();
+t('no date of birth: nothing is called late', ms.age + ' ' + ms.past.length + ' ' + ms.next.length, 'null 0 0');
+A.setEntries([]);
 
 console.log('\n--- the one-tap shortcuts ---');
 t('four of them, in the order asked for',

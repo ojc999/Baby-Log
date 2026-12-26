@@ -66,8 +66,10 @@ const rowsIn=p=>{const f=repoFiles[p];return f?Buffer.from(f.content,'base64').t
   // Des's phone, with a latch and a bottle of expressed milk already logged today, so the
   // tab has to tell production from consumption rather than being given only one of them.
   await ctx.addInitScript(()=>{
+    /* A birth date is set because a phone without one reads the repo's first days for it,
+       and this file counts requests. That lookup is tested in miles.test.js. */
     localStorage.setItem('babylog.cfg.v2',JSON.stringify(
-      {who:'Des',device:'des',repo:'me/d',branch:'main',token:'t'}));
+      {dob:'2026-01-01',who:'Des',device:'des',repo:'me/d',branch:'main',token:'t'}));
     const d='2026-11-01';
     localStorage.setItem('babylog.entries.v2',JSON.stringify([
       {ms:Date.parse(d+'T08:00:00+08:00'),ts:d+'T08:00:00+08:00',sender:'Des',type:'feed',
