@@ -17,6 +17,10 @@ what it is, and lists decisions that look arbitrary and are not.
 - **Never swallow a write error.** Surface it verbatim in Diagnostics and keep the entry
   queued. The predecessor to this app posted `Commit FAILED` into a chat, deliberately —
   that is how a silent breakage got noticed.
+- **Never let one bad day hold up the rest of the sync.** `flush()` sends the newest day
+  first and `pushDay()` retries, re-reading the file before each retry. A day stops being
+  owed only when the repo holds exactly what `jsonlFor()` gives now, because an entry can be
+  tapped in while a push is in the air. `sync.test.js` covers all of it.
 - **Never bring a past day back as foreign if it is this device's own file.** `jsonlFor()`
   exports own rows only, so a backfilled day marked foreign would be dropped the moment
   anything wrote to that day. Backfill uses `absorbOwn` for this device's own file.

@@ -1520,6 +1520,8 @@ var shas    = {};            // { path: blob sha } so a push does not need a rea
 var cfg     = { who: '', device: '', repo: '', branch: 'main', token: '',
                 dob: '' };   /* loadAll reads back only the keys named here */
 var PULL_EVERY_MS = 60000;   /* read-back throttle when the app is merely focused */
+var RETRY_EVERY_MS = 30000;  /* a push that failed is tried again by itself this often */
+var lastFlushMs = 0;
 var LIVE_EVERY_MS = 10000;   /* read-back while the app is actually on screen */
 var BACKFILL_DAYS = 7;       /* days of history a newly set-up phone pulls down */
 var lastErr = '';
@@ -1983,61 +1985,84 @@ function absorbOwn(text, day, quiet) {
   return taken;
 }
 
-/* Rewrite this device's whole file for one day. Idempotent — safe to repeat. */
-function pushDay(day) {
-  var path = dayPath(day);
-  var body = {
-    message: 'Log ' + day + ' (' + cfg.device + ')',
-    content: b64enc(jsonlFor(day)),
-    branch: cfg.branch || 'main'
-  };
-  if (shas[path]) body.sha = shas[path];
+/* Rewrite this device's whole file for one day. Idempotent — safe to repeat.
 
-  return gh('PUT', '/contents/' + path, body).then(function (r) {
-    if (r.ok && r.json && r.json.content) {
-      shas[path] = r.json.content.sha;
-      saveShas();
-      return true;
-    }
-    // 409/422 with a sha problem: our cached sha is stale. Re-read it and retry once.
-    if (r.status === 409 || r.status === 422) {
-      return gh('GET', '/contents/' + path + '?ref=' + encodeURIComponent(cfg.branch || 'main'))
-        .then(function (g) {
-          if (g.ok && g.json && g.json.sha) { shas[path] = g.json.sha; saveShas(); }
-          else { delete shas[path]; saveShas(); }
-          /* Never overwrite rows we have not seen — take them first, then push the union. */
-          var took = (g.ok && g.json && g.json.content) ? absorbOwn(b64dec(g.json.content), day) : 0;
-          var b2 = {
-            message: body.message,
-            content: took ? b64enc(jsonlFor(day)) : body.content,
-            branch: body.branch
-          };
-          if (shas[path]) b2.sha = shas[path];
-          return gh('PUT', '/contents/' + path, b2).then(function (r2) {
-            if (r2.ok && r2.json && r2.json.content) {
-              shas[path] = r2.json.content.sha; saveShas(); return true;
-            }
-            throw new Error(ghErr(r2, path));
+   A 409 or 422 means the sha we hold is stale, or that GitHub was still settling the commit
+   before this one. A 5xx or no answer at all is a blip. Each is worth a few more tries, a
+   little further apart: giving up on the first one stopped a fifty-day push at whichever
+   day it had reached. Before every retry the file is read again and anything unknown in it
+   taken in, so a retry can no more overwrite an unseen row than a first try can.
+
+   Resolves to the text now in the repo, so the caller can tell whether anything was logged
+   while the request was in the air. */
+var PUSH_TRIES = 5, PUSH_WAIT_MS = 600;
+function pushDay(day) {
+  var path = dayPath(day), sent = '', ref = '?ref=' + encodeURIComponent(cfg.branch || 'main');
+
+  function put() {
+    sent = jsonlFor(day);
+    var body = {
+      message: 'Log ' + day + ' (' + cfg.device + ')',
+      content: b64enc(sent),
+      branch: cfg.branch || 'main'
+    };
+    if (shas[path]) body.sha = shas[path];
+    return gh('PUT', '/contents/' + path, body);
+  }
+  /* Answers the text when the file already says exactly what we would write: nothing to do. */
+  function reread() {
+    return gh('GET', '/contents/' + path + ref).then(function (g) {
+      if (g.status === 404) { delete shas[path]; saveShas(); return false; }
+      if (!g.ok || !g.json || !g.json.sha) throw { res: g };
+      shas[path] = g.json.sha; saveShas();
+      if (!g.json.content) return false;
+      var text = b64dec(g.json.content);
+      absorbOwn(text, day);
+      return text === jsonlFor(day) ? text : false;
+    });
+  }
+  function attempt(n, first) {
+    return first().then(function (r) {
+      if (typeof r === 'string') return r;
+      if (r.ok && r.json && r.json.content) {
+        shas[path] = r.json.content.sha; saveShas();
+        return sent;
+      }
+      throw { res: r };
+    }).catch(function (e) {
+      var st = e && e.res ? e.res.status : 0;      /* 0: the request never got an answer */
+      var again = !st || st === 409 || st === 422 || st >= 500;
+      if (!again || n >= PUSH_TRIES || navigator.onLine === false) {
+        throw e && e.res ? new Error(ghErr(e.res, path)) : e;
+      }
+      /* The first re-read is the ordinary answer to a stale sha, so it does not wait. */
+      return new Promise(function (ok) { setTimeout(ok, n === 1 && st ? 0 : PUSH_WAIT_MS * n); })
+        .then(function () {
+          return attempt(n + 1, function () {
+            return reread().then(function (same) { return same || put(); });
           });
         });
-    }
-    throw new Error(ghErr(r, path));
-  });
+    });
+  }
+  return attempt(1, put);
 }
 
 function ghErr(r, path) {
   var msg = (r.json && r.json.message) ? r.json.message : (r.text || '').slice(0, 160);
   if (r.status === 401) msg = 'Token rejected (401). It may be wrong, expired or revoked.';
-  if (r.status === 403) msg = 'Forbidden (403). The token is probably missing Contents: Read and write.';
+  if (r.status === 429 || (r.status === 403 && /rate limit|abuse/i.test(msg))) {
+    msg = 'GitHub asked this phone to slow down. It will try again by itself. (' + msg + ')';
+  } else if (r.status === 403) msg = 'Forbidden (403). The token is probably missing Contents: Read and write.';
   if (r.status === 404) msg = 'Not found (404). Check the repo name and branch, and that the token can see this repo.';
   return r.status + ' on ' + path + ' — ' + msg;
 }
 
-/* Push every day this device still owes, oldest first. */
+/* Push every day this device still owes, newest first: today is the day the other phone is
+   waiting for, and it must not queue behind October when everything is being re-sent. */
 function flush(manual) {
   if (pushing) return Promise.resolve();
   if (!configured()) { paintSync(); return Promise.resolve(); }
-  var days = Object.keys(dirty).filter(function (d) { return dirty[d]; }).sort();
+  var days = Object.keys(dirty).filter(function (d) { return dirty[d]; }).sort().reverse();
   if (!days.length) {
     /* Nothing of ours to push, but the other phone may have logged the night feeds.
        Read it back anyway. This used to happen only on a manual sync, and the Sync now
@@ -2050,6 +2075,7 @@ function flush(manual) {
   }
 
   pushing = true;
+  lastFlushMs = Date.now();
   lastErr = '';
   paintSync();
 
@@ -2061,6 +2087,8 @@ function flush(manual) {
       lastPush = isoSG(Date.now());
       saveDirty();
       paintSync(); renderDiag();
+      /* Something logged while the last push was in the air: go round again for it. */
+      if (Object.keys(dirty).some(function (d) { return dirty[d]; })) return flush();
       return pullToday();
     }
     var d = days[i++];
@@ -2068,8 +2096,11 @@ function flush(manual) {
       delete dirty[d]; saveDirty();   // nothing of ours on that day; nothing to write
       return step();
     }
-    return pushDay(d).then(function () {
-      delete dirty[d];
+    return pushDay(d).then(function (sent) {
+      /* Cleared only if the repo has all of it. An entry tapped in during the request used
+         to be cleared along with the ones that were sent, and then stayed on this phone
+         until something else was logged on the same day. */
+      if (sent === jsonlFor(d)) delete dirty[d];
       saveDirty(); paintSync();
       return step();
     }).catch(function (err) {
@@ -2091,7 +2122,11 @@ function pullDay(day) {
   return gh('GET', '/contents/data/events/' + day +
                    '?ref=' + encodeURIComponent(cfg.branch || 'main'))
     .then(function (r) {
-      if (!r.ok || !Array.isArray(r.json)) return null;   // folder not there yet: fine
+      if (r.status === 404) { readOk(); return null; }    // folder not there yet: fine
+      /* Any other refusal used to pass for "nothing there", and the screen sat still with
+         the other phone's entries missing and nothing said about it. */
+      if (!r.ok) throw new Error(ghErr(r, 'data/events/' + day));
+      if (!Array.isArray(r.json)) return null;
       var mine = cfg.device + '.jsonl';
       /* The listing already carries each file's sha, so a file that has not moved since
          the last poll needs no second request. That is what makes polling every ten
@@ -2108,12 +2143,14 @@ function pullDay(day) {
         return gh('GET', '/contents/' + f.path +
                          '?ref=' + encodeURIComponent(cfg.branch || 'main'))
           .then(function (g) {
-            if (!g.ok || !g.json || !g.json.content) return;
+            if (!g.ok) throw new Error(ghErr(g, f.path));
+            if (!g.json || !g.json.content) return;
             mergeForeign(b64dec(g.json.content), f.name.replace(/\.jsonl$/, ''), day);
             if (f.sha) seenShas[f.path] = f.sha;
           });
       })).then(function () {
         lastPull = isoSG(Date.now());
+        readOk();
         saveEntries(); render(); renderDiag();
       });
     })
@@ -2122,19 +2159,27 @@ function pullDay(day) {
          red for - it polls every ten seconds, so it would never stop shouting. The
          online event brings it back. */
       if (navigator.onLine === false) return;
-      lastErr = 'Read-back failed: ' + ((err && err.message) ? err.message : String(err));
-      renderDiag();
+      lastErr = READ_ERR + ((err && err.message) ? err.message : String(err));
+      paintSync(); renderDiag();
     });
+}
+/* A read that works answers one that did not. Without this a single dropped request left
+   "sync failed" on the strip until something was next logged. A failed push is not touched. */
+var READ_ERR = 'Read-back failed: ';
+function readOk() {
+  if (lastErr.indexOf(READ_ERR) === 0) { lastErr = ''; paintSync(); }
 }
 
 /* Yesterday is checked too, but not on every tick - it rarely changes, and a listing is
    the one part of a poll that cannot be skipped by sha. One in six ticks is about once a
-   minute, which is soon enough for an entry someone keyed in about last night. */
+   minute, which is soon enough for an entry someone keyed in about last night. Two times it
+   is not: until mid-morning, when last night is what is being looked for, and on coming
+   back to the app, for which stopLive() sets the count to nought. */
 var yestTick = 0;
 function pullToday() {
   var today = daySG(Date.now());
   var p = pullDay(today);
-  if (yestTick++ % 6 === 0) {
+  if (yestTick++ % 6 === 0 || Number(sgParts(Date.now()).hour) < 9) {
     var yest = daySG(Date.now() - 86400000);
     if (yest !== today) pullDay(yest);
   }
@@ -2275,6 +2320,7 @@ function backfill(days) {
 function liveTick() {
   if (!configured() || document.hidden || navigator.onLine === false) return;
   lastPullMs = Date.now();          /* keep the focus path from pulling again straight after */
+  if (!pushing && dirtyCount() && Date.now() - lastFlushMs > RETRY_EVERY_MS) { flush(); return; }
   pullToday();
 }
 function startLive() {
@@ -2285,6 +2331,7 @@ function stopLive() {
   if (!liveT) return;
   clearInterval(liveT);
   liveT = null;
+  yestTick = 0;
 }
 
 /* Entries from another device are read-only here. That device's file is the whole

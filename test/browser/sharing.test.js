@@ -130,7 +130,9 @@ async function phone(b){
   console.log('\n--- a quiet minute is cheap ---');
   const r0=reqs; await W.waitForTimeout(12000);
   console.log('   requests in ~12s of nothing happening:', reqs-r0, '(listings only, files skipped by sha)');
-  t('an idle poll costs one request, not three', (reqs-r0) <= 2, true);
+  // Before nine in the morning each poll lists yesterday as well as today.
+  const early=await W.evaluate(()=>Number(sgParts(Date.now()).hour)<9);
+  t('an idle poll costs listings only', (reqs-r0) <= (early?4:2), true);
 
   await b.close(); srv.close();
   console.log(fail?'\n======== '+fail+' FAILURES ========':'\n======== ALL PASS ========');
